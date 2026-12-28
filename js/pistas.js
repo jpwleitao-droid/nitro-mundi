@@ -179,14 +179,21 @@ function criarMapa(p, fotoCeu) {
     if (movel) return lote(geo, mat, l, 1); const s = {}; for (const o of l) (s[Math.floor(Math.atan2(o.z, o.x) / 6.2832 * 8 + 8) % 8 + (Math.hypot(o.x, o.z) > 470 ? 8 : 0)] ||= []).push(o);
     return Object.values(s).map(l => lote(geo, mat, l));
   };
+  // Peça larga (rochedo, tronco) encolhe até caber fora da mureta; `larg` é o raio da forma na escala 1
+  const caber = it => {
+    const g = it.larg || (it.ex > 5 ? 1.35 : 0); if (!g) return it;
+    const k = clamp((t.perto(it.x, it.z)[0] - MURO - 2) / (g * Math.max(it.ex || it.e, it.ez || 0)), .05, 1); if (it.ex) { it.ex *= k; it.ez *= k; } else it.e *= k; return it;
+  };
   const espalhar = (qtd, min, max, fn, raio = 4) => { // ao redor da pista, nunca sobre ela
     const l = [], o = {}; for (let k = 0; k < qtd * 6 && l.length < qtd; k++) {
       const d = lerp(min, max, R() ** 1.6) * (R() < .5 ? -1 : 1); t.em(R() * t.comp, d, o); if (Math.abs(o.x) > 640 || Math.abs(o.z) > 640) continue;
       if (t.perto(o.x, o.z)[0] < Math.max(MURO + 1.5 + raio, min * .9)) continue;
-      const it = fn({ x: o.x, y: chao(o.x, o.z) - .2, z: o.z, ry: R() * 6.28, e: 1 }); if (it) l.push(it);
+      const it = fn({ x: o.x, y: chao(o.x, o.z) - .2, z: o.z, ry: R() * 6.28, e: 1 }); if (!it) continue;
+      caber(it);
+      l.push(it);
     } return l;
   };
-  const anel = (qtd, r0, r1, fn) => Array.from({ length: qtd }, (_, i) => { const a = (i + R() * .7) / qtd * 6.283, r = lerp(r0, r1, R()); return fn({ x: Math.cos(a) * r, y: -5, z: Math.sin(a) * r, ry: R() * 6.28, e: 1 }); }).filter(Boolean);
+  const anel = (qtd, r0, r1, fn) => Array.from({ length: qtd }, (_, i) => { const a = (i + R() * .7) / qtd * 6.283, r = lerp(r0, r1, R()); return fn({ x: Math.cos(a) * r, y: -5, z: Math.sin(a) * r, ry: R() * 6.28, e: 1 }); }).filter(Boolean).map(caber);
   const arcos = (geo, mat, fr, extra = {}) => repetir(geo, mat, fr.map(f => { const o = t.em(f * t.comp); return { x: o.x, y: o.y, z: o.z, ry: o.rumo, ...extra }; }));
   const Cil = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), Esf = (r, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b), Cx = (a, b, c) => new THREE.BoxGeometry(a, b, c), Cone = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), Tor = (r, s, a = 8, b = 24, arc = 6.2832) => new THREE.TorusGeometry(r, s, a, b, arc);
 

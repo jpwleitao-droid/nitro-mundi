@@ -32,10 +32,11 @@ const Arvores = (() => {
   const folha = (x, px, py, a, c, l, tom, nervura) => { x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = tom; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(c * .45, -l, c, 0); x.quadraticCurveTo(c * .45, l, 0, 0); x.fill(); if (nervura) { x.strokeStyle = nervura; x.lineWidth = 1; x.beginPath(); x.moveTo(0, 0); x.lineTo(c * .9, 0); x.stroke(); } x.restore(); };
   const TEX = {
     palma: () => textura(128, 512, '#4f8f35', (x, w, h) => { const r = sorteador(3), t = ['#3f7d2c', '#5a9c3a', '#6fae45', '#4a8a33', '#87b04c']; for (let y = 8; y < h - 8; y += 5.5) { const k = y / h, c = w * .5 * Math.min(1, .35 + k * 4) * (k > .6 ? 1 - (k - .6) * 1.7 : 1); for (const s of [-1, 1]) folha(x, w / 2, y, s > 0 ? .5 + r() * .22 : Math.PI - .5 - r() * .22, c * (.9 + r() * .22), 3.6, r() < .05 ? '#b09a4a' : t[r() * 5 | 0]); } x.fillStyle = '#a3a55a'; x.beginPath(); x.moveTo(w / 2 - 3.5, 0); x.lineTo(w / 2 + 3.5, 0); x.lineTo(w / 2, h); x.fill(); }),
-    pinho: () => textura(256, 256, '#2f5a44', (x, w, h) => { const r = sorteador(5), t = ['#1f4a38', '#2b5d45', '#377050', '#26523f'];
+    pinho: () => Arvores.pino(1), pinhoVerde: () => Arvores.pino(0),
+    pino_: neve => textura(256, 256, '#2f5a44', (x, w, h) => { const r = sorteador(5), t = ['#1f4a38', '#2b5d45', '#377050', '#26523f'];
       const ramo = (px, py, a, c, ag) => { x.strokeStyle = '#4d3a2b'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * c, py + Math.sin(a) * c); x.stroke(); for (let d = 0; d < c; d += 1.7) for (const s of [-1, 1]) { const q = a + s * (.55 + r() * .5), l = ag * (.7 + r() * .5) * (1 - d / c * .45), ix = px + Math.cos(a) * d, iy = py + Math.sin(a) * d; x.strokeStyle = t[r() * 4 | 0]; x.lineWidth = 1.8; x.beginPath(); x.moveTo(ix, iy); x.lineTo(ix + Math.cos(q) * l, iy + Math.sin(q) * l); x.stroke(); } };
       for (let y = 8; y < h - 45; y += 21) { const c = (w / 2 - 14) * (1 - y / h * .75); for (const s of [-1, 1]) ramo(w / 2, y, Math.PI / 2 - s * (.85 + r() * .2), c, 17); } ramo(w / 2, 0, Math.PI / 2, h - 18, 18);
-      x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 150; i++) { const px = r() * w, py = r() * h, q = 4 + r() * 13; x.fillStyle = `rgba(238,246,251,${.35 + r() * .6})`; x.beginPath(); x.ellipse(px, py, q, q * .55, r() * 3, 0, 7); x.fill(); } }),
+      x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 150 * neve; i++) { const px = r() * w, py = r() * h, q = 4 + r() * 13; x.fillStyle = `rgba(238,246,251,${.35 + r() * .6})`; x.beginPath(); x.ellipse(px, py, q, q * .55, r() * 3, 0, 7); x.fill(); } }),
     copa: (tons, seca) => () => textura(256, 256, tons[1], (x, w, h) => { const r = sorteador(9); x.strokeStyle = '#5b4632'; for (let i = 0; i < 9; i++) { const a = i * .7 + r() * .4; x.lineWidth = 2.5; x.beginPath(); x.moveTo(w / 2, h / 2); x.quadraticCurveTo(w / 2 + Math.cos(a) * 50, h / 2 + Math.sin(a) * 40, w / 2 + Math.cos(a + .3) * 92, h / 2 + Math.sin(a + .3) * 92); x.stroke(); }
       for (let i = 0, n = seca ? 150 : 250; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 98, k = i / n; folha(x, w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d, a + (r() - .5) * 1.8, seca ? 13 + r() * 7 : 19 + r() * 9, seca ? 5 : 8.5, tons[Math.min(tons.length - 1, (k * .7 + r() * .5) * tons.length | 0)], 'rgba(255,255,255,.18)'); } }),
   };
@@ -79,5 +80,5 @@ const Arvores = (() => {
     const n = 2 + (r() * 2 | 0); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(), y = H * (.36 + r() * .22), d = V(Math.cos(a), 0, Math.sin(a)), s = .95 + r() * .3, h = 1.1 + r() * 1.3; corpo([V(d.x * .2, y, d.z * .2), V(d.x * s * .75, y + .08, d.z * s * .75), V(d.x * s, y + .5, d.z * s), V(d.x * s, y + h, d.z * s)], .25, 8); }
     return [fechar(t)];
   }
-  return { TEX, casca, copado, palmeira, pinheiro, frondosa, morta, cacto };
+  return { TEX, pino: TEX.pino_, casca, copado, palmeira, pinheiro, frondosa, morta, cacto };
 })();

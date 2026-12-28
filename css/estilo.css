@@ -56,7 +56,7 @@ body[data-tela=corrida] .menu,body:not([data-tela=garagem]) #garagem,body:not([d
 /* Trilha: a faixa ilustrada rola de lado e a ficha do nível fica à direita */
 #pistas{position:fixed;z-index:1;inset:0 0 0 calc(var(--menu) + var(--sl));--f:calc(264px + var(--sr));background:var(--tinta)}
 #rolo{position:absolute;inset:0 var(--f) 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior:contain}#rolo::-webkit-scrollbar{display:none}
-#faixa{position:relative;height:100%;aspect-ratio:5760/400;display:flex}#faixa>svg{height:100%;flex:0 0 16.6667%;display:block;overflow:hidden}#faixa>svg.escuro{filter:saturate(.35) brightness(.62)}
+#faixa{position:relative;height:100%;aspect-ratio:14400/400;display:flex}#faixa>svg{height:100%;flex:0 0 6.66667%;display:block;overflow:hidden}#faixa>svg.escuro{filter:saturate(.35) brightness(.62)}
 #pistas .cab{position:absolute;left:16px;top:calc(var(--b) + var(--st));color:#fff}#pistas .cab>div{background:var(--tinta);border-radius:10px;padding:5px 14px 6px;min-height:44px;display:flex;flex-direction:column;justify-content:center}#pistas .cab h1{font-size:20px}#estrelas{font-size:15px;font-weight:600;line-height:1.1;display:flex;align-items:center;gap:4px;margin-top:2px}
 .es{width:15px;height:15px;fill:var(--ouro);stroke:#0b1a21;stroke-width:1.6;stroke-linejoin:round;paint-order:stroke}.es.no{fill:#c9d5da;stroke:none}
 #pistas .seta{top:auto;bottom:calc(var(--b) + var(--sb));height:48px;width:48px}#m-ant{left:16px}#m-prox{right:calc(var(--f) + 12px)}#pistas .seta:disabled{visibility:hidden}

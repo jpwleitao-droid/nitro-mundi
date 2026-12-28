@@ -34,7 +34,7 @@ const Graficos = (() => {
   }, prontas = {};
   // Fotos de superfícies reais (ver img/tex/LICENCAS.txt): cor dividida pela média, e normal (rg) com rugosidade (b).
   // Sem a foto, vale o relevo gerado abaixo.
-  const FOTOS = ['asfalto', 'rocha', 'areia', 'neve', 'concreto', 'casca', 'grama', 'terra'], fotos = {}, IGUAL = { grama: 'folha', terra: 'areia' };
+  const FOTOS = ['asfalto', 'rocha', 'areia', 'neve', 'concreto', 'casca', 'grama', 'terra', 'pedra', 'folhas', 'madeira', 'metal'], fotos = {}, IGUAL = { grama: 'folha', terra: 'areia', pedra: 'concreto', folhas: 'folha', madeira: 'casca', metal: 'asfalto' };
   // Cada foto tem 25 s para chegar e uma segunda chance, para internet ruim não deixar a tela parada
   const baixar = url => new Promise((ok, erro) => { const i = new Image(), fim = setTimeout(() => { i.onload = i.onerror = null; i.src = ''; erro(new Error(url)); }, 25000); i.onload = () => { clearTimeout(fim); ok(i); }; i.onerror = () => { clearTimeout(fim); erro(new Error(url)); }; i.src = url; }), imagem = url => baixar(url).catch(() => baixar(url));
   const deImagem = (img, o) => { const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; Object.assign(t, o); t.needsUpdate = true; return t; };
@@ -203,6 +203,11 @@ const CEUS = { // u e altura do sol na foto, cor do horizonte, tinta e força
   praia: { u: .595, alto: 47.9, hor: [.5, .54, .65], tinta: [1.02, 1, .98], f: 1.25 }, canion: { u: .612, alto: 9, hor: [.7, .55, .46], tinta: [1.16, .98, .8], f: 1.15 },
   doce: { u: .6, alto: 43.1, hor: [.6, .65, .58], tinta: [1.12, .92, 1.06], f: 1.1 }, gelo: { u: .599, alto: 17.1, hor: [.98, 1.15, 1.34], tinta: [.5, .72, 1], f: .3 },
   apocalipse: { u: .467, alto: 20, hor: [.25, .23, .21], tinta: [1.5, .86, .52], f: 1.05 }, neon: { u: .604, alto: 15.9, hor: [.42, .29, .36], tinta: [.62, .42, 1.15], f: .3 },
+  trem: { u: .6, alto: 9, hor: [1.59, 1.15, .73], tinta: [1.12, .92, .86], f: .5 }, floresta: { u: .6, alto: 39.5, hor: [.3, .42, .2], tinta: [1, 1.04, .86], f: 1.15 },
+  vulcao: { u: .582, alto: 23, hor: [.2, .17, .15], tinta: [1.12, .84, .76], f: .9 }, carnaval: { u: .597, alto: 28.3, hor: [1.76, 2.12, 2.49], tinta: [1.02, 1, 1], f: .3 },
+  orbital: { u: .6, alto: 24, hor: [.041, .038, .059], tinta: [1, 1, 1.05], f: 1 }, geleira: { u: .639, alto: 9, hor: [1.13, .9, .71], tinta: [.92, 1.02, 1.2], f: .62 },
+  submerso: { u: .626, alto: 47, hor: [.29, .33, .39], tinta: [.98, 1.08, 1], f: 1.35 }, fabrica: { u: .684, alto: 40, hor: [1.63, 1.47, 1.14], tinta: [1.02, .98, .94], f: .42 },
+  ilhas: { u: .701, alto: 20, hor: [.22, .23, .26], tinta: [.78, .84, 1.12], f: .8 },
 };
 const corHorizonte = id => { const c = CEUS[id]; return new THREE.Color().setRGB(...c.hor.map((h, i) => h * c.tinta[i] * c.f)); };
 function materialCeu(p, dirSol, foto) {

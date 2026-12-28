@@ -52,20 +52,6 @@ function fachada(est, R) {
   const orm = telaTextura(W, H, x => { x.fillStyle = 'rgb(0,225,0)'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgb(0,22,150)'; for (const [a, b, w, h] of j) x.fillRect(a, b, w, h - (est === 1 ? 0 : 5)); }); orm.colorSpace = THREE.NoColorSpace; return [cor, orm];
 }
 
-// Portas de nitro: a cada trecho, dois ou três caminhos (-1 esquerda, 0 meio, 1 direita).
-// O meio é sempre o duplo. Um dos lados tem moedas e é o que os rivais disputam.
-const FAIXA = 4.7;
-function criarPortas(t, R) {
-  const itens = [], moedas = [], portas = [], n = Math.max(4, Math.round((t.comp - 60) / 235)), o = {}; let duplo = R() * 3 | 0;
-  for (let i = 0; i < n; i++) {
-    const alvo = 95 + i * (t.comp - 110) / n; let s = alvo, m = 1e9; for (let a = -54; a <= 54; a += 6) { let c = 0; for (let b = -70; b <= 10; b += 10) c += Math.abs(t.em(alvo + a + b, 0, o).k); if (c < m) { m = c; s = alvo + a; } }
-    const tem2 = (i + duplo) % 3 === 0, rico = R() < .5 ? -1 : 1, lados = tem2 && R() < .55 ? [rico, 0] : tem2 ? [-1, 0, 1] : [-1, 1];
-    const porta = { s, itens: lados.map(l => ({ s, d: l * FAIXA, lado: l, vale: l ? 1 : 2, disputado: l === rico, volta: 0, marca: false, pos: { ...t.em(s, l * FAIXA) } })) }; portas.push(porta); itens.push(...porta.itens);
-    for (let k = 0; k < 6; k++) { const q = mod(s + 7 + k * 6, t.comp); moedas.push({ s: q, d: rico * FAIXA, volta: 0, pos: { ...t.em(q, rico * FAIXA) } }); }
-  }
-  return { itens, moedas, portas };
-}
-
 function criarMapa(p, fotoCeu) {
   const g = new THREE.Group(), t = criarTracado(p), R = sorteador(p.id.length * 977 + p.semente * 31 + p.n), anim = [];
   const vis = p.visual, lam = (o = {}, det = { tipo: vis.det, escala: vis.esc * 2, forca: vis.frc * .7 }) => pbr({ vertexColors: true, ...o }, det);
@@ -271,17 +257,18 @@ function criarMapa(p, fotoCeu) {
   for (const l of [-1, 1]) { const q = new THREE.Mesh(Cx(.7, 9.6, .7), pbr({ color: '#e9ecee' })); q.position.set(l * 10.6, 3.9, 0); portico.add(q); } portico.position.set(o0.x, o0.y, o0.z); portico.rotation.y = o0.rumo; g.add(portico);
 
   // Nitros espalhados: ora um sozinho, ora um par, ora uma fila
-  const { itens, moedas, portas } = criarPortas(t, R), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const nitros = [], passo = t.comp / 16; for (let i = 0; i < 16; i++) { const s = 70 + i * passo + (R() - .5) * 30, d = (R() < .5 ? -1 : 1) * (3 + R() * 3), tipo = i % 3; if (tipo === 0) nitros.push([s, d, 1]); else if (tipo === 1) nitros.push([s, -4.5, 1], [s, 4.5, 1]); else nitros.push([s, d, 2]); }
+  const itens = nitros.map(([s, d, vale]) => ({ s: mod(s, t.comp), d, vale, volta: 0, pos: { ...t.em(s, d) } })), zero = new THREE.Matrix4().makeScale(0, 0, 0);
   // Nitro simples: um cilindro azul. Duplo: dois cilindros laranja lado a lado.
   const garrafa = (c, x) => [[Cil(.34, .34, 1.1, 16), c, [x, 0, 0]], [Cil(.35, .35, .22, 16), '#ffffff', [x, .1, 0]], [Esf(.34, 16, 8), c, [x, .55, 0], [0, 0, 0], [1, .6, 1]], [Cil(.1, .1, .3), '#dfe6ea', [x, .85, 0]], [Cx(.4, .08, .12), '#d92b1c', [x, 1, 0]]];
   for (const [vale, geo, brilho, halo] of [[1, juntar(garrafa('#12a9e8', 0)), '#0a8fd8', [.05, 1.1, 2.2]], [2, juntar([...garrafa('#ff8a14', -.42), ...garrafa('#ff8a14', .42)]), '#e06400', [2.6, .95, .08]]]) {
-    const l = itens.filter(n => n.vale === vale); if (!l.length) continue;
-    const mi = new THREE.InstancedMesh(geo, pbr({ vertexColors: true, emissive: brilho, emissiveIntensity: .9, shininess: 100 }), l.length), ha = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.6, 3.6).rotateX(-Math.PI / 2), basico({ map: texBrilho(), color: new THREE.Color(...halo), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), l.length);
+    const l = itens.filter(n => n.vale === vale), mi = new THREE.InstancedMesh(geo, pbr({ vertexColors: true, emissive: brilho, emissiveIntensity: .9, shininess: 100 }), l.length), ha = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2), basico({ map: texBrilho(), color: new THREE.Color(...halo), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), l.length);
     mi.frustumCulled = ha.frustumCulled = false; g.add(mi, ha);
-    anim.push((q, dt, cam) => { l.forEach((n, i) => { if (n.volta > q) { mi.setMatrixAt(i, zero); ha.setMatrixAt(i, zero); return; } const { x, y, z } = n.pos, longe = cam ? clamp(Math.hypot(x - cam.x, z - cam.z) / 75, 1, 2.2) : 1, e = (n.marca ? 1.6 : 1.3) * longe, h = n.marca ? 1.7 + Math.sin(q * 14) * .25 : 1; _m.compose(new THREE.Vector3(x, y + 1.15 * longe + Math.sin(q * 3 + i) * .14, z), _q.setFromEuler(_e.set(.2, vale > 1 ? n.pos.rumo + Math.sin(q * 2 + i) * .5 : q * 2.4 + i, 0)), new THREE.Vector3(e, e, e)); mi.setMatrixAt(i, _m); ha.setMatrixAt(i, _m.makeScale(h, 1, h).setPosition(x, y + .12, z)); }); mi.instanceMatrix.needsUpdate = ha.instanceMatrix.needsUpdate = true; });
+    anim.push(q => { l.forEach((n, i) => { if (n.volta > q) { mi.setMatrixAt(i, zero); ha.setMatrixAt(i, zero); return; } const { x, y, z } = n.pos; _m.compose(new THREE.Vector3(x, y + 1.05 + Math.sin(q * 3 + i) * .14, z), _q.setFromEuler(_e.set(.25, vale > 1 ? n.pos.rumo + Math.sin(q * 2 + i) * .5 : q * 2.4 + i, 0)), new THREE.Vector3(1.2, 1.2, 1.2)); mi.setMatrixAt(i, _m); ha.setMatrixAt(i, _m.makeTranslation(x, y + .12, z)); }); mi.instanceMatrix.needsUpdate = ha.instanceMatrix.needsUpdate = true; });
   }
 
   // Moedas em filas que serpenteiam
+  const moedas = []; for (let i = 0; i < 9; i++) { const s = 40 + (i + .5) * t.comp / 9.4, d = (R() - .5) * 9, q = (R() - .5) * 7; for (let k = 0; k < 6; k++) { const m = { s: mod(s + k * 7, t.comp), d: clamp(d + q * k / 5, -6.5, 6.5), volta: 0 }; m.pos = { ...t.em(m.s, m.d) }; moedas.push(m); } }
   const mm2 = new THREE.InstancedMesh(juntar([[Cil(.5, .5, .1, 22).rotateX(Math.PI / 2), '#f0b429'], [Cil(.36, .36, .13, 22).rotateX(Math.PI / 2), '#ffd668']]), pbr({ vertexColors: true, metalness: .9, roughness: .25, emissive: '#6a4300', emissiveIntensity: .45 }), moedas.length); mm2.frustumCulled = false; g.add(mm2);
   anim.push(q => { moedas.forEach((n, i) => { if (n.volta > q) return mm2.setMatrixAt(i, zero); const { x, y, z } = n.pos; _m.compose(new THREE.Vector3(x, y + .85, z), _q.setFromEuler(_e.set(0, q * 4 + i * .4, 0)), new THREE.Vector3(1, 1, 1)); mm2.setMatrixAt(i, _m); }); mm2.instanceMatrix.needsUpdate = true; });
   // Quem dá a largada, num pódio ao lado da pista
@@ -319,5 +306,5 @@ function criarMapa(p, fotoCeu) {
       if (mudou) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     } };
   })();
-  return { grupo: g, tracado: t, itens, moedas, portas, moca, matCeu, sol, dirSol, seguir, campo, arvores, animar: (q, dt, cam) => { for (const f of anim) f(q, dt, cam); } };
+  return { grupo: g, tracado: t, itens, moedas, moca, matCeu, sol, dirSol, seguir, campo, arvores, animar: (q, dt, cam) => { for (const f of anim) f(q, dt, cam); } };
 }

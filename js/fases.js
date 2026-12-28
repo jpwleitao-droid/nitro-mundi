@@ -31,7 +31,7 @@ function pontosDoCircuito(semente, n, relevo) {
 function fase(chave) {
   const [id, k] = chave.split('-'), m = PISTAS.findIndex(p => p.id === id), p = PISTAS[m], n = +k || 0, prox = PISTAS[m + 1]?.base ?? p.base + 26, d = m * NIVEIS + n;
   return { ...p, chave: `${id}-${n}`, mundo: m, n, titulo: NOMES[id][n], semente: SEMENTES[id][n], pontos: pontosDoCircuito(SEMENTES[id][n], n, RELEVO[id]), d,
-    voltas: (m > 2 ? 3 : 2) + (n === NIVEIS - 1 ? 1 : 0), base: lerp(p.base, prox, n / NIVEIS), ritmo: (m + n ? .985 : .95) + m * .034, premio: Math.round(p.premio * (.7 + n * .09) / 50) * 50, sol: [p.sol[0], p.sol[1], p.sol[2] + (n % 4) * .13] };
+    voltas: (m > 2 ? 3 : 2) + (n === NIVEIS - 1 ? 1 : 0), base: lerp(p.base, prox, n / NIVEIS), ritmo: (m + n ? .975 : .94) + m * .025, premio: Math.round(p.premio * (.7 + n * .09) / 50) * 50, sol: [p.sol[0], p.sol[1], p.sol[2] + (n % 4) * .13] };
 }
 const TODAS = PISTAS.flatMap(p => NOMES[p.id].map((_, n) => `${p.id}-${n}`));
 const DUREZA = ['Fácil', 'Médio', 'Difícil', 'Muito difícil', 'Extremo'], dureza = f => DUREZA[Math.min(4, (f.mundo * 1.1 + f.n * .5) / 9.05 * 5 | 0)];

@@ -52,12 +52,29 @@ body[data-tela=corrida] .menu,body:not([data-tela=garagem]) #garagem,body:not([d
 /* Telas cheias: pistas, loja, missões */
 .folha{position:fixed;z-index:1;inset:0 0 0 calc(var(--menu) + var(--sl));background:var(--chao);color:#fff;overflow-y:auto;padding:calc(var(--b) + var(--st)) calc(var(--b) + var(--sr)) calc(var(--b) + var(--sb)) 20px;display:flex;flex-direction:column;gap:12px}
 .folha .cab{flex:none;padding-right:130px}
-#mapas{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(132px,1fr);gap:10px}
-#mapas button{position:relative;overflow:hidden;padding:0;color:#fff;text-align:left;background:var(--tinta)}
-#mapas img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#mapas button:hover img{filter:brightness(1.12)}
-#mapas button::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(#0b1a2100,#0b1a21e0 68%)}
-#mapas span{position:absolute;z-index:1;left:12px;right:12px;bottom:10px;display:grid;gap:3px}#mapas b{font-size:21px;font-weight:700;line-height:1.05}#mapas em{font-style:normal;font-size:15px;font-weight:500}
-#mapas strong{position:absolute;z-index:1;right:8px;top:8px;background:var(--tinta);color:var(--ouro);font-size:17px;font-weight:700;line-height:28px;padding:0 9px;border-radius:7px}
+#jogo.girado :is(#rolo,.fila,#abas,.pecas),#jogo.girado :is(#rolo,.fila,#abas,.pecas) *{touch-action:none}
+/* Trilha: a faixa ilustrada rola de lado e a ficha do nível fica à direita */
+#pistas{position:fixed;z-index:1;inset:0 0 0 calc(var(--menu) + var(--sl));--f:calc(264px + var(--sr));background:var(--tinta)}
+#rolo{position:absolute;inset:0 var(--f) 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior:contain}#rolo::-webkit-scrollbar{display:none}
+#faixa{position:relative;height:100%;aspect-ratio:5760/400;display:flex}#faixa>svg{height:100%;flex:0 0 16.6667%;display:block;overflow:hidden}#faixa>svg.escuro{filter:saturate(.35) brightness(.62)}
+#pistas .cab{position:absolute;left:16px;top:calc(var(--b) + var(--st));color:#fff}#pistas .cab>div{background:var(--tinta);border-radius:10px;padding:5px 14px 6px;min-height:44px;display:flex;flex-direction:column;justify-content:center}#pistas .cab h1{font-size:20px}#estrelas{font-size:15px;font-weight:600;line-height:1.1;display:flex;align-items:center;gap:4px;margin-top:2px}
+.es{width:15px;height:15px;fill:var(--ouro);stroke:#0b1a21;stroke-width:1.6;stroke-linejoin:round;paint-order:stroke}.es.no{fill:#c9d5da;stroke:none}
+#pistas .seta{top:auto;bottom:calc(var(--b) + var(--sb));height:48px;width:48px}#m-ant{left:16px}#m-prox{right:calc(var(--f) + 12px)}#pistas .seta:disabled{visibility:hidden}
+#faixa button{position:absolute;width:52px;height:52px;min-height:0;margin:-26px 0 0 -26px;padding:0;border-radius:50%;font-size:23px;font-weight:800;border:4px solid var(--tinta);background:#fff;color:var(--tinta)}
+#faixa .agora{background:var(--verm);color:#fff;border-color:#fff}#faixa .preso{background:#51636c;color:#dbe5e9;border-color:#22343d}
+#faixa .final{width:64px;height:64px;margin:-32px 0 0 -32px}#faixa button svg.ic{width:28px;height:28px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+#faixa .preso b,#faixa button:not(.preso) .cad,#faixa .preso .tr{display:none!important}#faixa .cad{width:24px!important}
+#faixa [aria-pressed=true]{box-shadow:0 0 0 4px var(--ouro),0 4px 14px #0008}#faixa button:focus-visible{outline:3px solid #fff;outline-offset:5px}
+#faixa u{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);display:flex;pointer-events:none}#faixa u .es{width:19px;height:19px;margin:0 -1px}
+#faixa .agora:not([aria-pressed=true]){animation:chama 1.4s infinite}@keyframes chama{50%{box-shadow:0 0 0 9px #fff5}}
+#fase{position:absolute;inset:0 0 0 auto;width:var(--f);background:#fff;color:var(--tinta);padding:0 calc(16px + var(--sr)) calc(var(--b) + var(--sb)) 16px;display:flex;flex-direction:column;gap:9px}
+#fase .foto{position:relative;margin:0 calc(-16px - var(--sr)) 0 -16px;flex:1 1 90px;min-height:84px;overflow:hidden;background:var(--tinta)}#fase img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+#fase .foto svg{position:absolute;left:0;bottom:4px;height:calc(100% - 10px);width:62%}#fase path{fill:none;stroke:#fff;stroke-width:5;stroke-linejoin:round}#fase path:first-child{stroke:var(--tinta);stroke-width:12}#fase circle{fill:var(--verm);stroke:#fff;stroke-width:2.5}
+#fase h2{font-size:23px;font-weight:800}#fase h2 small{display:block;font-size:15px;font-weight:600;color:var(--cinza);margin-bottom:2px}
+#fase dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:15px;line-height:1.2}#fase dt{color:var(--cinza)}#fase dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}#fase .fraco{color:var(--verm)}#fase p{line-height:1.3}#fase p b{font-weight:700}
+#fase .forte{flex:none;margin-top:auto}
+.larga .total{grid-template-columns:auto 1fr}.total>*{grid-column:1}.total>p{grid-column:1/-1}.est{grid-area:1/2/3/3;display:flex;align-self:end;margin:0 0 2px 14px}.est .es{width:30px;height:30px}.novo{grid-column:1/-1;font-weight:700;font-size:17px;background:#d9edf3;border-radius:8px;padding:6px 12px}
+#aviso small{font-size:20px;font-weight:600}
 .chave{display:flex;background:#0b1a2126;border-radius:10px;padding:3px}.chave button{min-height:44px;font-size:17px;background:none;color:inherit;border-radius:8px;padding:0 14px}.chave [aria-pressed=true]{background:#fff;color:var(--tinta)}
 .folha .chave{background:#06485c}
 #carros{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:10px}
@@ -122,7 +139,7 @@ body.auto .gas{display:none}
  :root{--b:12px}.folha{gap:10px}.cartao{padding:16px 20px;gap:12px}.cartao h2{font-size:27px}.linhas>*{min-height:46px}.linhas>div{padding:4px 0}.soma li{padding:2px 0}#mini{width:84px;height:84px}#vel{width:126px}.controles button{width:74px;height:74px}.controles .nitro{width:90px;height:90px}
  .ficha{top:calc(12px + var(--st))}#nivel{gap:10px;padding:14px}
 }
-@container (max-width:760px){.pecas{grid-template-columns:repeat(5,1fr)}.pecas>div{padding:0 8px}.pecas h2{font-size:19px}#carros b{font-size:17px}.ficha{width:180px}.ficha h1{font-size:27px}#ant{left:206px}.acoes .forte{min-width:150px;padding:0 16px;font-size:20px}.acoes button{padding:0 14px}#mapas b{font-size:18px}.duas{grid-template-columns:1fr 1.3fr}}
+@container (max-width:760px){.pecas{grid-template-columns:repeat(5,1fr)}.pecas>div{padding:0 8px}.pecas h2{font-size:19px}#carros b{font-size:17px}.ficha{width:180px}.ficha h1{font-size:27px}#ant{left:206px}.acoes .forte{min-width:150px;padding:0 16px;font-size:20px}.acoes button{padding:0 14px}#pistas{--f:calc(228px + var(--sr))}#fase h2{font-size:20px}.duas{grid-template-columns:1fr 1.3fr}}
 /* Tela grande */
 @container (min-height:600px){
  #menu{width:calc(112px + var(--sl));grid-auto-rows:92px}#menu button{font-size:17px}#menu svg{width:34px;height:34px}#selo{right:28px}
@@ -130,8 +147,8 @@ body.auto .gas{display:none}
  .ficha{left:32px;top:28px;width:270px}.ficha h1{font-size:44px}.ficha p{font-size:18px}#barras{gap:14px;margin-top:22px}#barras div{font-size:18px}#barras i{height:7px}#ant{left:330px}
  #oficina .cab{left:32px;top:28px}h1{font-size:38px}.folha{padding:28px 32px;gap:20px}#grana{top:28px;right:32px;font-size:26px;line-height:52px}
  .acoes{right:32px;bottom:32px;gap:10px}.acoes button{font-size:21px;padding:0 26px;min-height:64px}.acoes .forte{min-width:260px;font-size:27px}#prox{right:32px}
- #mapas{gap:16px;max-height:760px}#mapas b{font-size:27px}#mapas em{font-size:18px}#mapas span{left:18px;right:18px;bottom:16px}#mapas strong{font-size:22px;line-height:36px;right:12px;top:12px}
+ #pistas{left:calc(112px + var(--sl));--f:360px}#pistas .cab{left:32px;top:28px}#pistas .cab h1{font-size:28px}#estrelas{font-size:18px}#faixa button{width:72px;height:72px;margin:-36px 0 0 -36px;font-size:31px}#faixa .final{width:88px;height:88px;margin:-44px 0 0 -44px}#faixa u .es{width:26px;height:26px}#faixa u{bottom:-23px}#fase{padding:0 28px 32px;gap:18px}#fase .foto{margin:0 -28px;max-height:300px}#fase h2{font-size:32px}#fase h2 small{font-size:19px}#fase dl{font-size:19px;gap:9px}#fase p{font-size:19px}
  #carros:not(.cinco){grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}#carros{gap:16px}#carros b{font-size:21px}#carros span{font-size:22px}.duas{gap:20px;max-width:1100px;flex:none}#missoes div{padding:22px;font-size:20px}#nivel{padding:26px;font-size:18px;gap:18px}
  #gaveta{padding-bottom:18px}#abas{padding:0 20px}.fila{padding:12px 32px 0}.pecas{padding:20px 20px 4px}
 }
-@media(prefers-reduced-motion:reduce){#veloz{display:none}*{transition:none!important}#bonus.pula{animation:none}}
+@media(prefers-reduced-motion:reduce){#veloz{display:none}*{transition:none!important;animation:none!important}#bonus.pula{animation:none}}

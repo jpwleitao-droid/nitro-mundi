@@ -1,8 +1,8 @@
 // Deixa o jogo abrir sem internet. Com internet, busca sempre a versão mais nova.
 const COFRE = 'nitro-mundi', ARQUIVOS = [
   './', 'app.webmanifest', 'css/estilo.css', 'js/arvores.js', 'js/carroceria.js', 'js/carros.js',
-  'js/conta.js', 'js/corrida.js', 'js/graficos.js', 'js/jogo.js', 'js/largada.js', 'js/modelos.js',
-  'js/pistas.js', 'js/som.js', 'js/util.js', 'libs/three.min.js', 'libs/fontes.css', 'libs/saira-500.woff2',
+  'js/conta.js', 'js/corrida.js', 'js/fases.js', 'js/graficos.js', 'js/jogo.js', 'js/largada.js', 'js/modelos.js',
+  'js/pistas.js', 'js/som.js', 'js/trilha.js', 'js/util.js', 'libs/three.min.js', 'libs/fontes.css', 'libs/saira-500.woff2',
   'libs/saira-600.woff2', 'libs/saira-700.woff2', 'libs/saira-800.woff2', 'img/apocalipse.jpg', 'img/c-besouro.jpg', 'img/c-dragao.jpg',
   'img/c-falcone.jpg', 'img/c-foguete.jpg', 'img/c-fornalha.jpg', 'img/c-garanhao.jpg', 'img/c-imperador.jpg', 'img/c-kaminari.jpg',
   'img/c-nove.jpg', 'img/c-orion.jpg', 'img/c-prisma.jpg', 'img/c-prototipo.jpg', 'img/c-toro.jpg', 'img/c-tubarao.jpg',

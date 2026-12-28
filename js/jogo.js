@@ -6,7 +6,7 @@ const tempoTxt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '
 const CHAVE = 'nitro-mundi';
 
 // ---------- Progresso ----------
-const novo = () => ({ grana: 1000, tem: ['besouro'], carro: 'besouro', visual: {}, nivel: {}, recorde: {}, itens: [], testes: [], xp: 0, missoes: [], presente: '', mudo: false, musica: true, graf: 'auto', auto: matchMedia('(pointer:coarse)').matches, viu: false });
+const novo = () => ({ grana: 1000, tem: ['besouro'], carro: 'besouro', visual: {}, nivel: {}, recorde: {}, trilha: {}, itens: [], testes: [], xp: 0, missoes: [], presente: '', mudo: false, musica: true, graf: 'auto', auto: matchMedia('(pointer:coarse)').matches, viu: false });
 let S = novo();
 const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} };
 const carregar = ext => { try { Object.assign(S, JSON.parse(localStorage.getItem(CHAVE) || 'null') || ext || {}); } catch { Object.assign(S, ext || {}); } if (!CARROS.some(c => c.id === S.carro)) S.carro = 'besouro'; };
@@ -158,13 +158,33 @@ function desenharMetas() {
 }
 $('nivel').onclick = e => { if (e.target.id !== 'presente' || S.presente === hoje()) return; const v = 500 + 100 * nivelDe(S.xp); S.presente = hoje(); S.grana += v; Som.ligar(); Som.vitoria(); guardar(); desenharMetas(); aviso(`Você ganhou ${dinheiro(v)}`); };
 
-// ---------- Pistas ----------
+// ---------- Trilha de níveis ----------
+let escolhida = null, tracos = {};
+const aberto = k => { const i = TODAS.indexOf(k); return i === 0 || S.trilha[TODAS[i - 1]] > 0; }, fronteira = () => TODAS.find(k => !S.trilha[k]) || TODAS[TODAS.length - 1];
+const formaDe = f => tracos[f.chave] ||= (() => { const { P, comp } = criarTracado(f), e = Math.max(...P.map(q => Math.max(Math.abs(q.x) * .62, Math.abs(q.z)))), pt = q => `${(q.x / e * 44).toFixed(1)} ${(q.z / e * 44).toFixed(1)}`; return { comp, d: 'M' + P.filter((_, i) => i % 4 === 0).map(pt).join('L') + 'Z', o: pt(P[0]).split(' ') }; })();
 function desenharPistas() {
-  topo();
-  $('tituloP').textContent = teste ? `Teste: ${CARROS.find(c => c.id === teste).nome}` : 'Escolha a pista';
-  $('mapas').innerHTML = PISTAS.map(p => { const r = S.recorde[p.id]; return `<button type="button" data-p="${p.id}"><img src="img/${p.id}.jpg" alt=""><span><b>${p.nome}</b><em>${p.nivel}${r ? `, recorde ${tempoTxt(r)}` : ''}</em></span><strong>${dinheiro(p.premio)}</strong></button>`; }).join('');
+  topo(); if (!$('faixa').firstChild) Trilha.montar($('faixa'));
+  const f = fronteira(); if (!escolhida || !aberto(escolhida)) escolhida = f;
+  for (const b of $('faixa').querySelectorAll('[data-p]')) { const k = b.dataset.p, e = S.trilha[k] || 0, livre = aberto(k); b.className = (livre ? e ? 'feito' : 'agora' : 'preso') + (b.dataset.fim ? ' final' : ''); b.querySelector('u').innerHTML = e ? Trilha.estrelas(e) : ''; b.setAttribute('aria-label', `${fase(k).nome}, nível ${+k.split('-')[1] + 1}${livre ? e ? `, ${e} de 3 estrelas` : ', liberado' : ', bloqueado'}`); }
+  $('faixa').querySelectorAll('[data-m]').forEach(v => { v.classList.toggle('escuro', !aberto(`${PISTAS[v.dataset.m].id}-0`)); }); escolher(escolhida); irAte(escolhida, 1);
 }
-$('mapas').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { Som.ligar(); S.viu ? comecar(b.dataset.p) : ajuda(b.dataset.p); } };
+function irAte(k, seco) { const b = $('faixa').querySelector(`[data-p="${k}"]`), r = $('rolo'); if (b) r.scrollTo({ left: b.offsetLeft - r.clientWidth / 2, behavior: seco || calmo ? 'instant' : 'smooth' }); }
+const mundoNaTela = () => clamp(Math.floor(($('rolo').scrollLeft + $('rolo').clientWidth / 2) / ($('faixa').offsetWidth || 1) * PISTAS.length), 0, PISTAS.length - 1);
+let mundoVisto = -1;
+function titularMundo(forca) {
+  const m = mundoNaTela(); if (m === mundoVisto && !forca) return; mundoVisto = m; const p = PISTAS[m]; $('tituloP').textContent = p.nome; $('estrelas').innerHTML = `${Trilha.estrelas(1)} ${NOMES[p.id].reduce((a, _, n) => a + (S.trilha[`${p.id}-${n}`] || 0), 0)} de ${NIVEIS * 3}`; $('m-ant').disabled = m === 0; $('m-prox').disabled = m === PISTAS.length - 1;
+}
+function escolher(k) {
+  escolhida = k; const f = fase(k), t = formaDe(f), livre = aberto(k), i = TODAS.indexOf(k), r = S.recorde[k], c = CARROS.find(x => x.id === (teste || S.carro)), meu = Math.round(c.max * (1 + .04 * nivel(c).motor)), rival = Math.round(maxRival(f, c, nivel(c)));
+  for (const b of $('faixa').querySelectorAll('[data-p]')) b.setAttribute('aria-pressed', b.dataset.p === k);
+  $('fase').innerHTML = `<div class="foto"><img src="img/${f.id}.jpg" alt=""><svg viewBox="-80 -50 160 100" aria-hidden="true"><path d="${t.d}"/><path d="${t.d}"/><circle cx="${t.o[0]}" cy="${t.o[1]}" r="5"/></svg></div><h2><small>Nível ${f.n + 1}${teste ? ', teste' : ''}</small>${f.titulo}</h2>` + (livre
+    ? `<dl><dt>Dificuldade</dt><dd>${dureza(f)}</dd><dt>Percurso</dt><dd>${f.voltas} voltas de ${(t.comp / 1000).toFixed(1).replace('.', ',')} km</dd><dt>Rivais até</dt><dd>${rival} km/h</dd><dt>Seu carro</dt><dd${meu < rival * .96 ? ' class="fraco"' : ''}>${meu} km/h</dd>${r ? `<dt>Seu recorde</dt><dd>${tempoTxt(r)}</dd>` : ''}<dt>Prêmio do 1º</dt><dd class="ouro">${dinheiro(f.premio)}</dd></dl>`
+    : `<p>Chegue ao pódio em <b>${fase(TODAS[i - 1]).titulo}</b>${f.n ? '' : `, o último nível de ${PISTAS[f.mundo - 1].nome},`} para liberar.</p>`) + `<button type="button" class="forte" id="correr" ${livre ? '' : 'disabled'}>${livre ? 'Correr' : 'Bloqueado'}</button>`;
+  $('correr').onclick = () => { Som.ligar(); S.viu ? comecar(k) : ajuda(k); }; titularMundo(1);
+}
+$('faixa').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { Som.ligar(); escolher(b.dataset.p); } };
+$('rolo').onscroll = () => titularMundo();
+$('m-ant').onclick = () => irAte(PISTAS[Math.max(0, mundoNaTela() - 1)].id + '-3'); $('m-prox').onclick = () => irAte(PISTAS[Math.min(PISTAS.length - 1, mundoNaTela() + 1)].id + '-3');
 $('volta').onclick = () => irPara('garagem');
 const desenhar = () => ({ garagem: desenharGaragem, oficina: desenharOficina, vitrine: desenharLoja, metas: desenharMetas, pistas: desenharPistas })[body.dataset.tela]?.();
 function marcarMenu() { const t = body.dataset.tela, a = t === 'vitrine' || t === 'garagem' && !temCarro(atual()) ? 'vitrine' : t === 'metas' ? 'metas' : 'garagem'; document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
@@ -200,7 +220,7 @@ function ajuda(id) {
     id ? [['Largar', () => { S.viu = true; guardar(); comecar(id); }], ['Voltar', () => {}]] : [['Entendi', () => {}]]);
 }
 function pausar() { if (!corrida || corrida.eu.fim || pausado) return; pausado = true; Som.parar(); soltar(); menuPausa(); }
-const menuPausa = () => caixa('Pausa', '', [['Continuar', () => { pausado = false; }], ['Recomeçar', () => comecar(corrida.pista.id)], ['Ajustes', () => ajustes(menuPausa)], ['Sair da corrida', () => { encerrar(); irPara('pistas'); }]], 'pausa');
+const menuPausa = () => caixa('Pausa', '', [['Continuar', () => { pausado = false; }], ['Recomeçar', () => comecar(corrida.pista.chave)], ['Ajustes', () => ajustes(menuPausa)], ['Sair da corrida', () => { encerrar(); irPara('pistas'); }]], 'pausa');
 $('pausar').onclick = pausar; document.addEventListener('visibilitychange', () => { Som.esconder(document.hidden); if (document.hidden) pausar(); });
 
 // ---------- Corrida ----------
@@ -212,8 +232,8 @@ function encerrar() {
   if (!corrida) return; Som.parar(); const e = corrida.eu; if (!e.fim && e.bonus) { S.grana += e.bonus; guardar(); }
   for (const k of corrida.cars) { corrida.mapa.grupo.remove(k.m); descartar(k.m); } cenaC.remove(fagulhas.obj); descartar(fagulhas.obj); corrida = cenaC = null; pausado = false; $('caixa').hidden = true; medir();
 }
-function comecar(id, carroId = teste || S.carro) {
-  encerrar(); const p = PISTAS.find(q => q.id === id), c = CARROS.find(q => q.id === carroId), novoMapa = mapaPronto?.id !== id; if (novoMapa) $('aviso').textContent = p.nome;
+function comecar(chave, carroId = teste || S.carro) {
+  encerrar(); const p = fase(chave), id = escolhida = p.chave, c = CARROS.find(q => q.id === carroId), novoMapa = mapaPronto?.id !== id; if (novoMapa) $('aviso').innerHTML = `<span><small>${p.nome}, nível ${p.n + 1}</small><br>${p.titulo}</span>`;
   if (teste) { S.testes.push(teste); guardar(); teste = null; }
   setTimeout(() => {
     if (novoMapa) {
@@ -253,9 +273,9 @@ function renderCorrida(dt) {
   espelho.ponto.set(o.x, o.y + .015, o.z); espelho.normal.set(-Math.sin(o.rumo) * Math.sin(o.rampa), Math.cos(o.rampa), -Math.cos(o.rumo) * Math.sin(o.rampa)); fagulhas.m.uniforms.alt.value = R.getDrawingBufferSize(new THREE.Vector2()).y / 2 / Math.tan(cam.fov * Math.PI / 360);
   Graficos.desenhar(cenaC, cam, { espelho, sol: { dir: m.dirSol, cor: corrida.pista.sol[0], forca: v.raios }, cor: v.cor, carros: corrida.cars, dt, borrao: calmo || abre ? 0 : 1.1 });
 }
-const mc = $('mini').getContext('2d'), mp = (x, z) => [110 + x * .31, 110 + z * .31];
+const mc = $('mini').getContext('2d'), mp = (x, z) => [110 + x * escM, 110 + z * escM]; let escM = .31;
 function desenharMini() {
-  const c = document.createElement('canvas'); c.width = c.height = 220; const x = c.getContext('2d'); x.lineJoin = 'round';
+  const c = document.createElement('canvas'); c.width = c.height = 220; const x = c.getContext('2d'); x.lineJoin = 'round'; escM = 98 / Math.max(...corrida.t.P.map(q => Math.max(Math.abs(q.x), Math.abs(q.z))));
   for (const [w, s] of [[15, 'rgba(13,27,34,.75)'], [7, '#ffffff']]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); corrida.t.P.forEach(q => x.lineTo(...mp(q.x, q.z))); x.closePath(); x.stroke(); }
   return c;
 }
@@ -285,19 +305,22 @@ function eventos() {
   }
 }
 function chegar() {
-  const l = corrida.lugar(), p = corrida.pista, eu = corrida.eu, premio = Math.round(p.premio * PREMIOS[l - 1] / 10) * 10, rec = !S.recorde[p.id] || eu.fim < S.recorde[p.id], dessa = corrida, q = eu.conta;
-  if (rec) S.recorde[p.id] = eu.fim;
+  const l = corrida.lugar(), p = corrida.pista, eu = corrida.eu, premio = Math.round(p.premio * PREMIOS[l - 1] / 10) * 10, rec = !S.recorde[p.chave] || eu.fim < S.recorde[p.chave], dessa = corrida, q = eu.conta;
+  if (rec) S.recorde[p.chave] = eu.fim;
+  // A trilha só anda com um carro da pessoa; teste grátis não conta
+  const seu = temCarro(eu.c), passou = seu && l <= PODIO, antes = S.trilha[p.chave] || 0, prox = TODAS[TODAS.indexOf(p.chave) + 1], abriuNivel = passou && !antes, ultimo8 = p.n === NIVEIS - 1, mundo = abriuNivel && ultimo8 ? p.premio * 2 : 0; if (passou) S.trilha[p.chave] = Math.max(antes, 4 - l);
   reporMissoes(); const soma = { ...q, podio: l <= 3 ? 1 : 0, vitoria: l === 1 ? 1 : 0, limpa: q.batida ? 0 : 1 }; let extra = 0; const feitas = [];
   for (const m of S.missoes) { m.n = Math.min(MISSOES[m.t][1], m.n + soma[m.t]); if (m.n >= MISSOES[m.t][1]) { feitas.push(m); extra += MISSOES[m.t][2]; } }
   S.missoes = S.missoes.filter(m => !feitas.includes(m)); reporMissoes();
-  S.xp += [120, 90, 70, 50, 40, 30][l - 1]; const nv = nivelDe(S.xp), subiu = nv > corrida.nivelAntes ? nv * 300 : 0, total = premio + eu.bonus + extra + subiu; S.grana += total; guardar();
+  S.xp += [120, 90, 70, 50, 40, 30][l - 1]; const nv = nivelDe(S.xp), subiu = nv > corrida.nivelAntes ? nv * 300 : 0, total = premio + eu.bonus + extra + subiu + mundo; S.grana += total; guardar();
   if (l <= 3) for (let i = 0; i < 120; i++) fagulhas.confete(eu.o.x + (Math.random() - .5) * 5, eu.o.y + 1, eu.o.z + (Math.random() - .5) * 5, CORES[i % 11]);
   gritar(l === 1 ? 'Vitória!' : `${l}º lugar`, 1.6); l <= 3 ? Som.vitoria() : Som.bipe(300, .5, 'triangle', .3); soltar();
   setTimeout(() => {
     if (corrida !== dessa) return; Som.parar();
-    const linhas = [['Chegada', premio], ['Moedas e manobras', eu.bonus], ...feitas.map(m => ['Missão: ' + missaoTxt(m), MISSOES[m.t][2]]), ...(subiu ? [[`Subiu para o nível ${nv}`, subiu]] : [])].filter(x => x[1]), meta = CARROS.filter(c => !c.real && !temCarro(c)).sort((a, b) => a.preco - b.preco)[0], prox = PISTAS[(PISTAS.indexOf(p) + 1) % PISTAS.length], seu = temCarro(eu.c);
-    caixa(l === 1 ? 'Você venceu!' : `${l}º lugar`, `<div class="total"><span>Você ganhou</span><b id="conta">${dinheiro(total)}</b><p>Tempo ${tempoTxt(eu.fim)}${rec ? ', seu novo recorde' : ''}</p></div><ul class="soma">${linhas.map(x => `<li><span>${x[0]}</span><b>${dinheiro(x[1])}</b></li>`).join('')}</ul>${meta ? `<div class="meta"><span>${S.grana >= meta.preco ? `Já dá para comprar: ${meta.nome}` : `Faltam ${dinheiro(meta.preco - S.grana)} para ${meta.nome}`}</span><i class="trilha"><i style="width:${Math.min(100, S.grana / meta.preco * 100)}%"></i></i></div>` : ''}`,
-      [['Correr de novo', () => comecar(p.id, seu ? eu.c.id : S.carro)], [`Próxima: ${prox.nome}`, () => comecar(prox.id, S.carro)], ['Garagem', () => { encerrar(); irPara('garagem'); }]], 'larga');
+    const linhas = [['Chegada', premio], ['Moedas e manobras', eu.bonus], [`${p.nome} completo`, mundo], ...feitas.map(m => ['Missão: ' + missaoTxt(m), MISSOES[m.t][2]]), ...(subiu ? [[`Subiu para o nível ${nv}`, subiu]] : [])].filter(x => x[1]), meta = CARROS.filter(c => !c.real && !temCarro(c)).sort((a, b) => a.preco - b.preco)[0];
+    const pf = prox && fase(prox), segue = prox && aberto(prox), novidade = !seu ? 'Corrida de teste: não conta para a trilha' : abriuNivel ? pf ? ultimo8 ? `Novo mundo liberado: ${pf.nome}` : `Nível ${pf.n + 1} liberado: ${pf.titulo}` : 'Você completou a trilha inteira!' : !passou && !antes ? 'Chegue entre os 3 primeiros para avançar' : '', trilha = ['Trilha', () => { encerrar(); escolhida = null; irPara('pistas'); }], repetir = [passou || antes ? 'Repetir' : 'Tentar de novo', () => comecar(p.chave, seu ? eu.c.id : S.carro)];
+    caixa(l === 1 ? 'Você venceu!' : `${l}º lugar`, `<div class="total"><span>Você ganhou</span><b id="conta">${dinheiro(total)}</b><p>Tempo ${tempoTxt(eu.fim)}${rec ? ', seu novo recorde' : ''}</p>${seu && l <= 3 ? `<u class="est">${Trilha.estrelas(4 - l, 3)}</u>` : ''}</div><ul class="soma">${linhas.map(x => `<li><span>${x[0]}</span><b>${dinheiro(x[1])}</b></li>`).join('')}</ul>${novidade ? `<p class="novo">${novidade}</p>` : ''}${meta ? `<div class="meta"><span>${S.grana >= meta.preco ? `Já dá para comprar: ${meta.nome}` : `Faltam ${dinheiro(meta.preco - S.grana)} para ${meta.nome}`}</span><i class="trilha"><i style="width:${Math.min(100, S.grana / meta.preco * 100)}%"></i></i></div>` : ''}`,
+      [...(segue && seu ? [[ultimo8 ? 'Próximo mundo' : 'Próximo nível', () => comecar(prox, S.carro)]] : []), repetir, trilha, ...(segue && seu ? [] : [['Garagem', () => { encerrar(); irPara('garagem'); }]])], 'larga');
     if (!calmo) { const t0 = performance.now(), sobe = () => { const e = $('conta'); if (!e) return; const x = Math.min(1, (performance.now() - t0) / 900); e.textContent = dinheiro(total * (1 - (1 - x) ** 3)); if (x < 1) requestAnimationFrame(sobe); }; sobe(); }
   }, 1700);
 }
@@ -376,6 +399,19 @@ function quadro(q) {
 let arrasta = null; const tela = $('tela');
 tela.onpointerdown = e => { arrasta = girada ? e.clientY : e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (arrasta !== null) { const x = girada ? e.clientY : e.clientX; girado += (x - arrasta) * .01; arrasta = x; } }; tela.onpointerup = tela.onpointercancel = () => { arrasta = null; };
 
+// Com a tela girada o navegador não rola as fileiras de lado sozinho; aqui o dedo as leva, com embalo
+let puxa = null, embalo = 0, puxou = 0;
+J.addEventListener('pointerdown', e => { cancelAnimationFrame(embalo); const r = girada && e.pointerType !== 'mouse' && e.target.closest('#rolo,.fila,#abas,.pecas'); puxa = r ? { r, id: e.pointerId, y: e.clientY, y0: e.clientY, t: e.timeStamp, v: 0 } : null; });
+addEventListener('pointermove', e => {
+  if (!puxa || e.pointerId !== puxa.id) return; if (!puxa.vai && Math.abs(e.clientY - puxa.y0) < 8) return; puxa.vai = 1;
+  const d = puxa.y - e.clientY, dt = Math.max(1, e.timeStamp - puxa.t); puxa.r.scrollLeft += d; puxa.v = lerp(puxa.v, d / dt, .5); puxa.y = e.clientY; puxa.t = e.timeStamp;
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => {
+  if (!puxa || e.pointerId !== puxa.id) return; const { r, vai } = puxa; let v = e.timeStamp - puxa.t > 90 ? 0 : puxa.v, x = r.scrollLeft, a = performance.now(); puxa = null; if (!vai) return; puxou = e.timeStamp;
+  const solta = q => { const dt = Math.min(40, q - a); a = q; x += v * dt; r.scrollLeft = x; v *= Math.exp(-dt / 320); if (Math.abs(v) > .02) embalo = requestAnimationFrame(solta); }; if (!calmo) embalo = requestAnimationFrame(solta);
+});
+J.addEventListener('click', e => { if (e.isTrusted && e.timeStamp - puxou < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
+
 function iniciar(ext) {
   carregar(ext); Som.mudo = S.mudo; Som.musica = S.musica !== false; for (const e of ['pointerup', 'keydown']) addEventListener(e, () => Som.ligar(), { once: true }); body.classList.toggle('auto', S.auto); idx = CARROS.findIndex(c => c.id === S.carro);
   if (!window.THREE) { $('aviso').textContent = 'Não foi possível carregar o motor 3D. Verifique a internet e recarregue.'; return; }
@@ -386,7 +422,7 @@ function iniciar(ext) {
 }
 // Botão Voltar do Android: fecha janela, pausa a corrida ou volta uma tela. Devolve false quando não há para onde voltar.
 function voltar() {
-  if (!$('caixa').hidden) { const b = [...$('cb').children].find(x => /^(Voltar|Agora não|Fechar|Pronto|Entendi|Continuar|Garagem)$|Voltar$/.test(x.textContent)); b?.click(); return true; }
+  if (!$('caixa').hidden) { const b = [...$('cb').children].find(x => /^(Voltar|Agora não|Fechar|Pronto|Entendi|Continuar|Trilha|Garagem)$|Voltar$/.test(x.textContent)); b?.click(); return true; }
   const t = body.dataset.tela; if (t === 'corrida') { pausar(); return true; } if ($('aviso').textContent) return true;
   if (t === 'garagem' && temCarro(atual())) return false; if (t === 'garagem') $('volta2').click(); else if (t === 'vitrine') $('m-garagem').click(); else irPara('garagem'); return true;
 }

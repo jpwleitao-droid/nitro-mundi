@@ -1,33 +1,30 @@
-// raios: distância do centro ao traçado em ângulos iguais; alturas: relevo nos mesmos pontos.
+// Os seis mundos: cores, clima, prêmio e velocidade de base. Os circuitos de cada nível estão em fases.js.
 const PISTAS = [
   { id: 'praia', visual: { nuvem: .5, corNuvem: '#fff4e6', det: 'folha', chao: 'areia', esc: .22, frc: .9, molhado: .5, pocas: 1, raios: .55, cor: { exp: .9, con: 1.07, sat: 1.12, sombra: '#eef4ff', luz: '#fff8ec', brilho: .2 } }, nome: 'Baía Tropical', frase: 'Avenida à beira-mar, palmeiras e sol baixo', nivel: 'Fácil', premio: 1500, base: 190, ader: 1, voltas: 2,
-    raios: [300, 292, 250, 185, 190, 262, 296, 268, 205, 182, 226, 285, 262, 268], alturas: [3, 3, 4, 7, 12, 14, 11, 8, 8, 6, 4, 3, 3, 3],
     ceu: ['#1767b8', '#59b7e6', '#ffe0ad'], neblina: [260, 1700], luz: ['#fff0d2', 2.6], amb: ['#bfe4ff', '#c9a878', 1.5], sol: ['#fff6d8', .3, .9], pista: '#50555c', linha: '#ffffff', zebra: ['#e5392b', '#ffffff'], muro: ['#f7f7f2', '#1b9ac9'] },
   { id: 'canion', visual: { nuvem: .3, corNuvem: '#ffe2c4', det: 'rocha', chao: 'areia', esc: .16, frc: 1.2, molhado: 0, pocas: 1, raios: .7, cor: { exp: .92, con: 1.1, sat: 1.06, sombra: '#efe6ff', luz: '#fff1dc', brilho: .2 } }, nome: 'Cânion Rubro', frase: 'Arcos de pedra, cactos e retas longas', nivel: 'Fácil', premio: 2000, base: 202, ader: 1, voltas: 2,
-    raios: [320, 300, 232, 205, 250, 312, 310, 238, 176, 178, 240, 262, 236, 268], alturas: [6, 9, 16, 22, 20, 12, 7, 5, 9, 15, 18, 13, 8, 5],
     ceu: ['#2b7fae', '#f0b98a', '#ffd9b0'], neblina: [260, 1500], luz: ['#ffd9ae', 2.8], amb: ['#ffe0c4', '#c98a66', 2], sol: ['#fff2cf', .35, .5], pista: '#6a4b42', linha: '#ffe9c9', zebra: ['#8d2f1c', '#f2d2a4'], muro: ['#b5532f', '#f2d2a4'] },
   { id: 'doce', visual: { nuvem: .62, corNuvem: '#ffeef6', det: 'creme', chao: 'creme', esc: .2, frc: .7, molhado: .7, pocas: 1, raios: .35, cor: { exp: .7, con: 1.08, sat: 1.16, sombra: '#fff0fb', luz: '#ffffff', brilho: .2 } }, nome: 'Reino Doce', frase: 'Pirulitos gigantes, sorvete e chocolate', nivel: 'Médio', premio: 2800, base: 216, ader: 1, voltas: 2,
-    raios: [285, 300, 268, 200, 172, 210, 280, 300, 262, 196, 200, 262, 236, 228], alturas: [4, 8, 14, 16, 12, 6, 4, 8, 15, 18, 14, 8, 5, 4],
     ceu: ['#6cc4ee', '#ffc1dc', '#fff0f4'], neblina: [170, 850], luz: ['#fff4ee', 2.4], amb: ['#ffe3f1', '#f7a8c9', 1.7], sol: ['#ffffff', .6, .5], pista: '#5b3426', linha: '#ffe7f0', zebra: ['#ff5f9e', '#ffffff'], muro: ['#ff8fbd', '#ffffff'], clima: 'confete' },
   { id: 'gelo', visual: { nuvem: .3, corNuvem: '#7fb2cc', det: 'neve', chao: 'neve', esc: .18, frc: .8, molhado: .85, pocas: .75, raios: .5, cor: { exp: .98, con: 1.1, sat: 1.02, sombra: '#dfeaff', luz: '#f7fbff', brilho: .28 } }, nome: 'Pico Gelado', frase: 'Aurora no céu e asfalto escorregadio', nivel: 'Médio', premio: 3600, base: 226, ader: .86, voltas: 2,
-    raios: [300, 260, 205, 210, 275, 310, 272, 208, 186, 230, 290, 300, 250, 262], alturas: [5, 12, 22, 28, 26, 16, 9, 12, 20, 26, 20, 11, 6, 4],
     ceu: ['#071a3a', '#1f5d86', '#a9d6e4'], neblina: [120, 700], luz: ['#cfe4ff', 1.7], amb: ['#a9d2f2', '#dbeaf4', 1.4], sol: ['#e6f3ff', .5, .6], estrelas: 1, pista: '#5e6e7c', linha: '#e9f6ff', zebra: ['#2374ab', '#ffffff'], muro: ['#d9ecf5', '#2374ab'], clima: 'neve' },
   { id: 'apocalipse', visual: { nuvem: .78, corNuvem: '#6b2c16', det: 'concreto', chao: 'rocha', esc: .14, frc: 1.2, molhado: .45, pocas: 1, raios: 1.1, cor: { exp: 1.75, con: 1.08, sat: .95, sombra: '#e6ecff', luz: '#ffeeda', brilho: .34, vin: .3 } }, nome: 'Fim do Mundo', frase: 'Cidade em ruínas, fogo e cinzas no ar', nivel: 'Difícil', premio: 4800, base: 240, ader: .97, voltas: 2,
-    raios: [290, 306, 270, 196, 182, 236, 300, 288, 214, 180, 216, 280, 250, 246], alturas: [4, 5, 9, 13, 10, 6, 4, 6, 11, 12, 9, 6, 5, 4],
     ceu: ['#2b1512', '#8a3418', '#e8813a'], neblina: [70, 560], luz: ['#ffb27a', 2], amb: ['#d9875c', '#3a2620', 1.25], sol: ['#ff5a2a', .16, .75], pista: '#3d3936', linha: '#a89a80', zebra: ['#6e2f1e', '#8c8070'], muro: ['#7d756b', '#c0521f'], clima: 'cinza' },
   { id: 'neon', visual: { nuvem: .42, corNuvem: '#3a1c66', det: 'concreto', chao: 'concreto', esc: .2, frc: .6, molhado: 1, pocas: .35, raios: .3, cor: { exp: 1.05, con: 1.12, sat: 1.1, sombra: '#e8e4ff', luz: '#ffffff', brilho: .42, lim: .85, vin: .28 } }, nome: 'Neon 2099', frase: 'Metrópole futurista com carros voadores', nivel: 'Extremo', premio: 7000, base: 262, ader: 1.04, voltas: 2,
-    raios: [310, 280, 214, 190, 240, 305, 312, 262, 194, 190, 250, 300, 262, 270], alturas: [5, 9, 16, 20, 16, 9, 6, 11, 19, 20, 13, 7, 5, 5],
     ceu: ['#07051c', '#24104f', '#8a2a86'], neblina: [120, 760], luz: ['#b9a8ff', 1.1], amb: ['#7f7bff', '#d13b9c', 1.2], sol: ['#ff8fd0', .3, .3], estrelas: 1, pista: '#1a1b2c', linha: '#3df2ff', zebra: ['#ff2fa0', '#3df2ff'], muro: ['#12132b', '#3df2ff'], neon: 1, clima: 'chuva' },
 ];
 const MEIA = 8.5, MURO = 9.7;
 
 function criarTracado(p) {
-  const n = p.raios.length;
-  const pts = p.raios.map((r, i) => { const a = i * Math.PI * 2 / n; return new THREE.Vector3(Math.cos(a) * r, p.alturas[i], Math.sin(a) * r); });
+  const pts = p.pontos.map(q => new THREE.Vector3(...q));
   const curva = new THREE.CatmullRomCurve3(pts, true, 'centripetal'); curva.arcLengthDivisions = 2000;
   const L = curva.getLength(), N = Math.round(L / 3);
   let P = curva.getSpacedPoints(N).slice(0, N);
   for (let k = 0; k < 40; k++) P = P.map((q, i) => q.clone().multiplyScalar(2).add(P[(i + 1) % N]).add(P[(i + N - 1) % N]).multiplyScalar(.25));
+  { // a largada fica no trecho mais reto: 75 m antes e 60 m depois da linha
+    const v = P.map((q, i) => { const a = P[(i + N - 2) % N], b = P[(i + 2) % N]; return Math.abs(Math.atan2((q.x - a.x) * (b.z - q.z) - (q.z - a.z) * (b.x - q.x), (q.x - a.x) * (b.x - q.x) + (q.z - a.z) * (b.z - q.z))) + Math.abs(b.y - a.y) * .02; });
+    let m = 1e9, k = 0; for (let i = 0; i < N; i++) { let s = 0; for (let j = -25; j <= 20; j++) s = Math.max(s, v[mod(i + j, N)]); if (s < m) { m = s; k = i; } } P = P.slice(k).concat(P.slice(0, k));
+  }
   const T = P.map((q, i) => P[(i + 1) % N].clone().sub(P[(i + N - 1) % N]).normalize());
   const H = T.map(t => Math.atan2(t.x, t.z)), passo = P.map((q, i) => q.distanceTo(P[(i + 1) % N])), comp = passo.reduce((a, b) => a + b, 0), ds = comp / N;
   const K0 = H.map((h, i) => { let d = H[(i + 1) % N] - H[(i + N - 1) % N]; d = Math.atan2(Math.sin(d), Math.cos(d)); return -d / (2 * ds); });
@@ -42,7 +39,7 @@ function criarTracado(p) {
 }
 
 function criarMapa(p) {
-  const g = new THREE.Group(), t = criarTracado(p), R = sorteador(p.id.length * 977 + p.base), anim = [];
+  const g = new THREE.Group(), t = criarTracado(p), R = sorteador(p.id.length * 977 + p.semente * 31 + p.n), anim = [];
   const vis = p.visual, lam = (o = {}, det = { tipo: vis.det, escala: vis.esc * 2, forca: vis.frc * .7 }) => pbr({ vertexColors: true, ...o }, det);
   const solido = { tipo: 'concreto', escala: .5, forca: .5 };
   const basico = o => new THREE.MeshBasicMaterial(o);

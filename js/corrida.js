@@ -3,14 +3,18 @@
 const PREMIOS = [1, .6, .4, .25, .15, .08];
 const RIVAIS = ['Lia', 'Nico', 'Rafa', 'Yuki', 'Bruno'];
 
+// Velocidade de base dos rivais: a do nível, puxada um pouco pelo carro de quem joga
+const baseRival = (pista, carro, nivel) => pista.base + Math.max(0, carro.max * (1 + .04 * nivel.motor) - pista.base) * .6;
+const maxRival = (pista, carro, nivel) => baseRival(pista, carro, nivel) * 1.07 * pista.ritmo;
+
 class Corrida {
   constructor(pista, carro, visual, nivel, mapa, sorte = Math.random) {
     this.pista = pista; this.mapa = mapa || criarMapa(pista); for (const n of [...this.mapa.itens, ...this.mapa.moedas]) n.volta = 0; this.t = this.mapa.tracado; this.L = this.t.comp;
     this.tempo = 0; this.larga = 3.9; this.fator = pista.premio / 1500; this.estado = 'contagem'; this.eventos = []; this.cars = []; this.chegadas = [];
-    const f = 1 + .04 * nivel.motor, base = pista.base + Math.max(0, carro.max * f - pista.base) * .6;
+    const f = 1 + .04 * nivel.motor, base = baseRival(pista, carro, nivel);
     const outros = CARROS.filter(c => c.id !== carro.id && !c.real).sort(() => sorte() - .5).slice(0, 5);
     outros.forEach((c, i) => {
-      const forca = [1.07, 1.035, 1, .97, .94][i];
+      const forca = [1.07, 1.035, 1, .97, .94][i] * pista.ritmo;
       this.por({ nome: RIVAIS[i], c, v: { ...visualPadrao(c), cor: CORES[(i * 4 + 1 + (sorte() * 3 | 0)) % CORES.length] }, max: base * forca / 3.6, ace: 13 + base / 40 + i * -.5, ader: 43 + base / 32, ia: { alvo: 0, pref: (i - 2) * 1.7, erro: sorte() * 9 } }, i);
     });
     this.eu = this.por({ nome: 'Você', c: carro, v: visual, max: carro.max * f / 3.6, ace: carro.ace * (1 + .06 * nivel.turbo), ader: carro.ader * (1 + .04 * nivel.pneu), rendeNitro: carro.nitro * (1 + .12 * nivel.nitro), ima: nivel.ima, bonus: 0, combo: 0, comboT: 0, conta: { moeda: 0, fino: 0, nitro: 0, derrapa: 0, batida: 0 } }, 5);

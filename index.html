@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nitro Mundi</title>
-<meta name="claude:search" content="Jogo de corrida arcade em 3D no navegador. A pessoa escolhe e personaliza carros inspirados em clássicos, corre contra cinco rivais em seis mapas temáticos (praia, cânion, doces, neve, apocalíptico e futurista), pega nitros e moedas, cumpre missões e ganha dinheiro para carros, peças e visual. Sempre em tela horizontal, com loja e carros exclusivos. Garagem azul com carro giratório, menu lateral, velocímetro central e botões grandes. Lembra Asphalt, Horizon Chase e Need for Speed.">
+<meta name="claude:search" content="Jogo de corrida arcade em 3D no navegador. A pessoa escolhe e personaliza carros inspirados em clássicos, corre contra cinco rivais em uma trilha de 48 níveis por seis mundos (praia, cânion, doces, neve, apocalíptico e futurista), pega nitros e moedas, cumpre missões e ganha dinheiro para carros, peças e visual. Sempre em tela horizontal, com loja e carros exclusivos. Garagem azul com carro giratório, menu lateral, velocímetro central e botões grandes. Lembra Asphalt, Horizon Chase e Need for Speed.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="libs/fontes.css">
 <link rel="manifest" href="app.webmanifest">
@@ -40,9 +40,11 @@
   <div id="gaveta"><div id="abas" role="tablist"></div><div id="aba"></div></div>
 </section>
 
-<section id="pistas" class="menu folha" aria-label="Pistas">
-  <div class="cab"><button id="volta" class="voltar" type="button">‹ Garagem</button><h1 id="tituloP">Escolha a pista</h1></div>
-  <div id="mapas"></div>
+<section id="pistas" class="menu" aria-label="Trilha de níveis">
+  <div id="rolo"><div id="faixa"></div></div>
+  <div class="cab"><button id="volta" class="voltar" type="button">‹ Garagem</button><div><h1 id="tituloP"></h1><span id="estrelas"></span></div></div>
+  <button id="m-ant" class="seta" type="button" aria-label="Mundo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="m-prox" class="seta" type="button" aria-label="Próximo mundo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div id="fase"></div>
 </section>
 
 <section id="vitrine" class="menu folha" aria-label="Loja">
@@ -86,6 +88,8 @@
 <script src="js/largada.js"></script>
 <script src="js/arvores.js"></script>
 <script src="js/pistas.js"></script>
+<script src="js/fases.js"></script>
+<script src="js/trilha.js"></script>
 <script src="js/som.js"></script>
 <script src="js/conta.js"></script>
 <script src="js/corrida.js"></script>

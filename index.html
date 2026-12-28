@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nitro Mundi</title>
-<meta name="claude:search" content="Jogo de corrida arcade em 3D no navegador. A pessoa escolhe e personaliza carros inspirados em clássicos, corre contra cinco rivais em uma trilha de 48 níveis por seis mundos (praia, cânion, doces, neve, apocalíptico e futurista), pega nitros e moedas, cumpre missões e ganha dinheiro para carros, peças e visual. Sempre em tela horizontal, com loja e carros exclusivos. Garagem azul com carro giratório, menu lateral, velocímetro central e botões grandes. Lembra Asphalt, Horizon Chase e Need for Speed.">
+<meta name="claude:search" content="Jogo de corrida arcade em 3D no navegador. A pessoa escolhe e personaliza carros inspirados em clássicos, corre contra cinco rivais em uma trilha de 48 níveis por seis mundos (praia, cânion, doces, neve, apocalíptico e futurista), escolhe qual nitro pegar enquanto o carro dirige sozinho, junta moedas, cumpre missões e ganha dinheiro para carros, peças e visual. Sempre em tela horizontal, com loja e carros exclusivos. Garagem azul com carro giratório, menu lateral, velocímetro central e botões grandes. Lembra Asphalt, Horizon Chase e Need for Speed.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="libs/fontes.css">
 <link rel="manifest" href="app.webmanifest">
@@ -64,14 +64,14 @@
   <span id="bonus"></span><span id="pop"></span>
   <strong id="grito" aria-live="assertive"></strong>
   <div id="veloz"></div>
-  <div class="controles">
-    <div class="par"><button type="button" data-c="esq" aria-label="Virar à esquerda"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><button type="button" data-c="dir" aria-label="Virar à direita"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button></div>
+  <div class="controles" id="escolhas">
+    <div class="par"><button type="button" data-l="-1" aria-label="Nitro da esquerda"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button></div>
     <div id="vel" role="img" aria-label="Velocímetro">
       <svg viewBox="0 0 200 166"><path id="trilho"/><path id="vermelho"/><g id="riscos"></g>
         <path id="ponteiro" d="M86.7 66 87.3 16h1.4L89.3 66z"/><circle id="anel" cx="88" cy="84" r="15"/>
         <text id="marcha" x="87" y="91">1</text><text id="kmh" x="192" y="150">0</text><text id="uni" x="192" y="103">km/h</text></svg>
     </div>
-    <div class="par"><button type="button" data-c="freio" class="freio">Freio</button><button type="button" data-c="gas" class="gas">Gás</button><button type="button" data-c="nitro" class="nitro">Nitro</button></div>
+    <div class="par"><button type="button" data-l="0" class="duplo">Duplo</button><button type="button" data-l="1" aria-label="Nitro da direita"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button></div>
   </div>
 </div>
 

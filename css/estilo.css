@@ -100,12 +100,13 @@ body[data-tela=corrida] .menu,body:not([data-tela=garagem]) #garagem,body:not([d
 #bonus.pula{animation:pula .22s}@keyframes pula{40%{transform:scale(1.16)}}
 #pop{position:absolute;top:calc(50px + var(--st));left:0;right:0;text-align:center;font-size:22px;font-weight:700;line-height:1;opacity:0;transform:translateY(10px);transition:.18s}#pop.on{opacity:1;transform:none}
 .controles{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 calc(20px + var(--sr)) calc(18px + var(--sb)) calc(20px + var(--sl))}
-.par{display:flex;gap:12px;flex:1}.par:last-child{justify-content:flex-end;align-items:flex-end}
-.controles button{width:80px;height:80px;border-radius:50%;padding:0;background:#0b1a218c;color:#fff;font-size:19px}
-.controles button svg{width:40px;fill:#fff;display:block;margin:auto}
-.controles button.on{background:#fff;color:var(--tinta)}.controles button.on svg{fill:var(--tinta)}
-.controles .nitro{--n:35%;width:98px;height:98px;font-size:23px;font-weight:700;background:radial-gradient(closest-side,#0a6f93 81%,#0000 83%),conic-gradient(#4fe0ff var(--n),#0b1a218c 0)}.controles .nitro.on{color:#fff;background:radial-gradient(closest-side,#12a9d8 81%,#0000 83%),conic-gradient(#fff var(--n),#0b1a218c 0)}
-body.auto .gas{display:none}
+.par{display:flex;gap:20px;flex:1}.par:last-child{justify-content:flex-end;align-items:flex-end}
+.controles button{width:112px;height:112px;border-radius:50%;padding:0;background:#0b1a2166;color:#ffffff59;font-size:26px;font-weight:700;transition:background .12s,transform .12s}
+.controles button svg{width:54px;fill:currentColor;display:block;margin:auto}
+.controles .tem{background:#0a7fae;color:#fff}.controles .duplo.tem{background:#c65a00}
+.controles .on,.controles .duplo.on{background:#fff;color:#0a6f93;transform:scale(1.1)}.controles .duplo.on{color:#b34f00}
+.perto .tem{animation:escolha .36s infinite alternate}@keyframes escolha{to{transform:scale(1.12)}}
+#veloz.forte{background:radial-gradient(ellipse at 50% 45%,#0000 44%,#ff8a1470 100%)}
 #vel{width:166px;flex:none;text-shadow:none}#vel svg{width:100%;display:block;overflow:visible}
 #vel text{fill:#fff;paint-order:stroke;stroke:#0b1a2180;stroke-width:2.5px;stroke-linejoin:round}
 #trilho,#vermelho{fill:none;stroke:#ffffff8c;stroke-width:1.6}#vermelho{stroke:#ff3355;stroke-width:6}
@@ -136,7 +137,7 @@ body.auto .gas{display:none}
 
 /* Celular deitado */
 @container (max-height:460px){
- :root{--b:12px}.folha{gap:10px}.cartao{padding:16px 20px;gap:12px}.cartao h2{font-size:27px}.linhas>*{min-height:46px}.linhas>div{padding:4px 0}.soma li{padding:2px 0}#mini{width:84px;height:84px}#vel{width:126px}.controles button{width:74px;height:74px}.controles .nitro{width:90px;height:90px}
+ :root{--b:12px}.folha{gap:10px}.cartao{padding:16px 20px;gap:12px}.cartao h2{font-size:27px}.linhas>*{min-height:46px}.linhas>div{padding:4px 0}.soma li{padding:2px 0}#mini{width:84px;height:84px}#vel{width:126px}.controles button{width:98px;height:98px}
  .ficha{top:calc(12px + var(--st))}#nivel{gap:10px;padding:14px}
 }
 @container (max-width:760px){.pecas{grid-template-columns:repeat(5,1fr)}.pecas>div{padding:0 8px}.pecas h2{font-size:19px}#carros b{font-size:17px}.ficha{width:180px}.ficha h1{font-size:27px}#ant{left:206px}.acoes .forte{min-width:150px;padding:0 16px;font-size:20px}.acoes button{padding:0 14px}#pistas{--f:calc(228px + var(--sr))}#fase h2{font-size:20px}.duas{grid-template-columns:1fr 1.3fr}}

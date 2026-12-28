@@ -1,4 +1,6 @@
-// Sons gerados na hora, sem arquivos.
+// Efeitos e música do menu são gerados na hora; o tema de cada mundo vem de som/*.mp3 (feitos por ferramentas/gravar.js).
+// Cada tema: duração do laço em segundos (o arquivo traz meio segundo repetido em cada ponta) e volume para soar igual à música do menu.
+const LACO = { praia: [66.2069, 0.92], gelo: [62.9508, 0.84], canion: [68.5714, 0.97], apocalipse: [76.8, 0.91], doce: [55.6522, 0.85], neon: [62.9508, 0.75], trem: [53.3333, 0.78], submerso: [73.8462, 1.00], carnaval: [58.1818, 0.76], floresta: [68.5714, 0.83], fabrica: [60, 0.85], ilhas: [49.6552, 0.79], orbital: [61.9355, 0.78], vulcao: [58.1818, 0.88], geleira: [60, 0.73] };
 const Som = {
   mudo: false, musica: true,
   ligar() {
@@ -13,7 +15,17 @@ const Som = {
       this.banda = Musica(c, this.geral); this.tocar(this.musica);
     } catch { this.c = null; }
   },
-  tocar(m) { this.musica = m; this.banda?.ligar(m); },
+  tocar(m) { this.musica = m; this.tema(this.mundo); },
+  // Música do lugar: `null` é o menu (a banda de guitarras); com um mundo, toca o tema dele assim que a gravação ficar pronta
+  tema(mundo) {
+    this.mundo = mundo; if (!this.c) return; const c = this.c, vez = this.vezTema = (this.vezTema || 0) + 1;
+    if (this.faixa) { const { s, g } = this.faixa; g.gain.setTargetAtTime(0, c.currentTime, .15); s.stop(c.currentTime + 1); this.faixa = null; }
+    this.banda.ligar(this.musica && !mundo); if (!mundo || !this.musica) return;
+    if (this.gravado?.mundo !== mundo) { this.gravado = { mundo }; this.gravado.pronto = fetch(`som/${mundo}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(a => c.decodeAudioData(a)); } // só a última fica na memória
+    const alvo = this.gravado; alvo.pronto.then(b => {
+      if (vez !== this.vezTema) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .4; s.loopEnd = .4 + LACO[mundo][0]; g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(LACO[mundo][1], c.currentTime + .25); s.connect(g).connect(this.geral); s.start(0, s.loopStart); this.faixa = { s, g };
+    }).catch(() => { if (this.gravado === alvo) this.gravado = null; if (vez === this.vezTema) this.banda.ligar(this.musica); });
+  },
   esconder(f) { this.c?.[f ? 'suspend' : 'resume'](); }, // aba em segundo plano fica em silêncio
   mudar(m) { this.mudo = m; if (this.c) this.geral.gain.value = m ? 0 : .5; },
   motor(giros, m, kmh, gas, nitro, derrapa) {

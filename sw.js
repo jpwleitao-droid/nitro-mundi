@@ -10,8 +10,9 @@ const COFRE = 'nitro-mundi', ARQUIVOS = [
   'img/icone-512.png', 'img/neon.jpg', 'img/praia.jpg',
   'img/trem.jpg', 'img/floresta.jpg', 'img/vulcao.jpg', 'img/carnaval.jpg', 'img/orbital.jpg', 'img/geleira.jpg', 'img/submerso.jpg', 'img/fabrica.jpg', 'img/ilhas.jpg',
 ];
-// Fotos pesadas: guardadas depois, uma a uma, sem atrasar a abertura. Nunca mudam; foto nova pede nome novo.
-const FOTOS = [...['apocalipse', 'canion', 'doce', 'garagem', 'gelo', 'neon', 'praia', 'trem', 'floresta', 'vulcao', 'carnaval', 'orbital', 'geleira', 'submerso', 'fabrica', 'ilhas'].map(n => `img/ceu/${n}.jpg`), ...['areia', 'asfalto', 'casca', 'concreto', 'grama', 'neve', 'rocha', 'terra', 'pedra', 'folhas', 'madeira', 'metal'].flatMap(n => [`img/tex/${n}-cor.jpg`, `img/tex/${n}-nor.jpg`])];
+// Fotos pesadas e músicas: guardadas depois, uma a uma, sem atrasar a abertura. Nunca mudam; foto nova pede nome novo.
+const FOTOS = [...['apocalipse', 'canion', 'doce', 'garagem', 'gelo', 'neon', 'praia', 'trem', 'floresta', 'vulcao', 'carnaval', 'orbital', 'geleira', 'submerso', 'fabrica', 'ilhas'].map(n => `img/ceu/${n}.jpg`), ...['areia', 'asfalto', 'casca', 'concreto', 'grama', 'neve', 'rocha', 'terra', 'pedra', 'folhas', 'madeira', 'metal'].flatMap(n => [`img/tex/${n}-cor.jpg`, `img/tex/${n}-nor.jpg`]),
+  ...['praia', 'canion', 'doce', 'gelo', 'apocalipse', 'neon', 'trem', 'floresta', 'vulcao', 'carnaval', 'orbital', 'geleira', 'submerso', 'fabrica', 'ilhas'].map(n => `som/${n}.mp3`)];
 const guardarFotos = async () => { const c = await caches.open(COFRE); for (const f of FOTOS) try { if (!await c.match(f)) await c.add(f); } catch {} };
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(COFRE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'no-cache' }))))); });
 addEventListener('activate', e => e.waitUntil(clients.claim().then(() => { guardarFotos(); })));
@@ -19,7 +20,7 @@ addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/api/')) return;
   const chave = r.mode === 'navigate' ? new URL('./', location).href : r;
   e.respondWith(caches.open(COFRE).then(async c => {
-    if (/\/img\/(ceu|tex)\//.test(u.pathname)) { const g = await c.match(chave); if (g) return g; }
+    if (/\/(img\/(ceu|tex)|som)\//.test(u.pathname)) { const g = await c.match(chave); if (g) return g; }
     try { const n = await fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }); if (n.ok) await c.put(chave, n.clone()); return n; } catch (erro) { const g = await c.match(chave); if (g) return g; throw erro; }
   }));
 });

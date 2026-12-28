@@ -232,17 +232,17 @@ const gritar = (t, s = 1) => { $('grito').textContent = t; $('grito').classList.
 const soltarMapa = () => { if (mapaPronto) { mapaPronto.ceu.soltar(); mapaPronto.mapa.sol.shadow.map?.dispose(); descartar(mapaPronto.cena); mapaPronto = null; } };
 let pedido = 0;
 function encerrar() {
-  if (!corrida) return; Som.parar(); const e = corrida.eu; if (!e.fim && e.bonus && !corrida.treino) { S.grana += e.bonus; guardar(); }
+  Som.tema(null); if (!corrida) return; Som.parar(); const e = corrida.eu; if (!e.fim && e.bonus && !corrida.treino) { S.grana += e.bonus; guardar(); }
   for (const k of corrida.cars) { corrida.mapa.grupo.remove(k.m); descartar(k.m); } cenaC.remove(fagulhas.obj); descartar(fagulhas.obj); corrida = cenaC = null; pausado = false; $('caixa').hidden = true; medir();
 }
 function comecar(chave, carroId = teste || S.carro) {
   encerrar(); const p = fase(chave), id = escolhida = p.chave, c = CARROS.find(q => q.id === carroId), novoMapa = mapaPronto?.id !== id; if (novoMapa) $('aviso').innerHTML = `<span><small>${p.nome}, nível ${p.n + 1}</small><br>${p.titulo}</span>`;
   if (teste) { S.testes.push(teste); guardar(); teste = null; }
-  const vez = ++pedido; montar();
+  const vez = ++pedido; Som.tema(p.id); montar();
   async function montar() {
     if (novoMapa) {
       const lista = ['asfalto', 'concreto', 'casca', ...FOTOS_DE[p.id]]; let ceuF; await new Promise(ok => setTimeout(ok, 30));
-      try { [ceuF] = await Promise.all([Graficos.imagem(`img/ceu/${p.id}.jpg`), Graficos.fotos(lista)]); } catch { if (vez !== pedido) return; $('aviso').textContent = ''; irPara('pistas'); return aviso('Não deu para carregar a pista. Confira a internet e tente de novo.'); }
+      try { [ceuF] = await Promise.all([Graficos.imagem(`img/ceu/${p.id}.jpg`), Graficos.fotos(lista)]); } catch { if (vez !== pedido) return; Som.tema(null); $('aviso').textContent = ''; irPara('pistas'); return aviso('Não deu para carregar a pista. Confira a internet e tente de novo.'); }
       if (vez !== pedido) return;
       soltarMapa(); Graficos.aliviar(lista); const cena = new THREE.Scene(), mapa = criarMapa(p, ceuF); cena.fog = new THREE.Fog(corHorizonte(p.id), ...p.neblina); const ceu = Graficos.assarCeu(mapa.matCeu); cena.environment = ceu.luz; cena.add(mapa.grupo, ceu.cupula); mapaPronto = { id, cena, mapa, ceu }; aplicarNivel(Graficos.nivel);
     }

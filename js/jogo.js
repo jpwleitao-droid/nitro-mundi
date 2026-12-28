@@ -391,17 +391,26 @@ const comando = () => { const g = k => T[k] || B[k]; return { giro: (g('dir') ? 
 // ---------- Laço ----------
 // O jogo é sempre deitado: no celular em pé a tela inteira gira; numa janela alta, vira uma faixa
 const J = $('jogo'), tamanho = () => [J.offsetWidth, J.offsetHeight]; let girada = false;
+// Aberto pela tela de início, o iPhone às vezes informa uma janela mais baixa que a tela (desconta a barra de status que não existe) e sobra uma faixa vazia: vale a medida do aparelho
+function janela() {
+  let w = innerWidth, h = innerHeight; if (navigator.standalone !== true) return [w, h];
+  const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), [W, H] = w > h ? [b, a] : [a, b];
+  if (Math.abs(W - w) < 3 && H > h && H - h < 110) h = H; return [w, h];
+}
+let medida = '';
+const reorientar = () => { if (janela().join() !== medida) orientar(); }, conferirTela = () => { for (const t of [0, 150, 500, 1200]) setTimeout(reorientar, t); };
 function orientar() {
   if (document.activeElement?.tagName === 'INPUT') return; // o teclado do celular muda a altura da janela
-  const w = innerWidth, h = innerHeight, alto = h > w; girada = alto && matchMedia('(pointer:coarse)').matches; J.classList.toggle('girado', girada);
+  const [w, h] = janela(), alto = h > w; medida = w + ',' + h; for (const e of [document.documentElement, body]) e.style.height = h > innerHeight ? h + 'px' : ''; girada = alto && matchMedia('(pointer:coarse)').matches; J.classList.toggle('girado', girada);
   J.style.width = (girada ? h : w) + 'px'; J.style.height = (girada ? w : alto ? Math.round(Math.max(w * .6, 330)) : h) + 'px'; J.style.top = (alto && !girada ? Math.max(0, (h - J.offsetHeight) / 2) : 0) + 'px'; J.style.left = (girada ? w : 0) + 'px'; medir();
 }
 const noPalco = () => ['garagem', 'oficina'].includes(body.dataset.tela);
+const esquerda = e => { let x = 0; for (; e && e !== J; e = e.offsetParent) x += e.offsetLeft; return x; };
 function medir() {
   if (!R || !cam) return; const [w, h] = tamanho(); if (!w || !h) return; R.setPixelRatio(dprMax); R.setSize(w, h, false); cam.aspect = w / h; cam.clearViewOffset();
-  if (noPalco()) { // centraliza o carro na área livre: à direita do menu e da ficha, acima dos botões ou da gaveta
-    const of = body.dataset.tela === 'oficina', e = $('menu').offsetWidth, x0 = of ? e : e + document.querySelector('.ficha').offsetWidth * .55, y1 = of ? $('gaveta').offsetTop : h - $('acao').offsetHeight * .6, fw = w - x0, tg = 2 * Math.tan(16 * Math.PI / 180);
-    cam.setViewOffset(w, h, w / 2 - (x0 + w) / 2, h / 2 - y1 / 2 - (of ? h * .035 : 0), w, h); palco.userData.dist = Math.max(5.4 * h / fw, (of ? 2.15 : 2.6) * h / y1) / tg + 2; garagem.fog.near = palco.userData.dist + 5; garagem.fog.far = palco.userData.dist + 24;
+  if (noPalco()) { // centraliza o carro na área livre: entre as setas na garagem, à direita do menu na oficina
+    const of = body.dataset.tela === 'oficina', e = $('menu').offsetWidth, s1 = $('ant'), s2 = $('prox'), setas = !of && s1.offsetWidth && s2.offsetWidth, x0 = of ? e : setas ? esquerda(s1) : e + document.querySelector('.ficha').offsetWidth, x1 = setas ? esquerda(s2) + s2.offsetWidth : w, y1 = of ? $('gaveta').offsetTop : h - $('acao').offsetHeight * .6, fw = (x1 - x0) * (of ? 1 : 1.2), tg = 2 * Math.tan(16 * Math.PI / 180);
+    cam.setViewOffset(w, h, w / 2 - (x0 + x1) / 2, h / 2 - y1 / 2 - (of ? h * .035 : 0), w, h); palco.userData.dist = Math.max(5.4 * h / fw, (of ? 2.15 : 2.6) * h / y1) / tg + 2; garagem.fog.near = palco.userData.dist + 5; garagem.fog.far = palco.userData.dist + 24;
   }
   cam.updateProjectionMatrix();
 }
@@ -453,7 +462,7 @@ function iniciar(ext) {
   try { R = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' }); } catch { $('aviso').textContent = 'Este navegador está sem WebGL, necessário para o jogo em 3D.'; return; }
   Graficos.iniciar(R); aplicarNivel(nivelInicial()); cam = new THREE.PerspectiveCamera(60, 1, .3, 3200);
   tela.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.graf === 'auto') S.passo = { n: 0, c: .8 }; else S.graf = Math.max(0, S.graf - 1); guardar(); pausado = true; $('aviso').textContent = 'Reabrindo com gráficos mais leves…'; setTimeout(() => location.reload(), 900); });
-  montarGaragem(); porCarro(); reporMissoes(); desenharGaragem(); orientar(); addEventListener('resize', orientar); $('aviso').textContent = ''; requestAnimationFrame(quadro);
+  montarGaragem(); porCarro(); reporMissoes(); desenharGaragem(); orientar(); addEventListener('resize', orientar); for (const e of ['resize', 'orientationchange', 'pageshow', 'focus']) addEventListener(e, conferirTela); document.addEventListener('visibilitychange', conferirTela); $('aviso').textContent = ''; requestAnimationFrame(quadro);
   J.addEventListener('focusout', () => setTimeout(orientar, 300)); Conta.carregar().then(() => { if (Conta.ativo) { atualizarDono(); voltaDaCompra(); } });
 }
 // Botão Voltar do Android: fecha janela, pausa a corrida ou volta uma tela. Devolve false quando não há para onde voltar.

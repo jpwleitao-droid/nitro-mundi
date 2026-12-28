@@ -436,7 +436,7 @@ function voltar() {
   const t = body.dataset.tela; if (t === 'corrida') { pausar(); return true; } if ($('aviso').textContent) return true;
   if (t === 'garagem' && temCarro(atual())) return false; if (t === 'garagem') $('volta2').click(); else if (t === 'vitrine') $('m-garagem').click(); else irPara('garagem'); return true;
 }
-window.jogo = { voltar, pausar, get R() { return R; }, renderCorrida, get S() { return S; }, get corrida() { return corrida; }, comecar, encerrar, irPara, trocar, comando, ver(id, g = -.65) { idx = CARROS.findIndex(c => c.id === id); girado = g; porCarro(); } };
+window.jogo = { get camera() { return cam; }, voltar, pausar, get R() { return R; }, renderCorrida, get S() { return S; }, get corrida() { return corrida; }, comecar, encerrar, irPara, trocar, comando, ver(id, g = -.65) { idx = CARROS.findIndex(c => c.id === id); girado = g; porCarro(); } };
 // Guarda o jogo no aparelho para abrir sem internet (site próprio; no aplicativo Android os arquivos já vão dentro)
 if (!window.claude && navigator.serviceWorker && location.host !== 'appassets.androidplatform.net') navigator.serviceWorker.register('sw.js').catch(() => {});
 const quente = window.claude?.hot; quente?.snapshot?.(() => S); quente?.ready ? quente.ready(iniciar) : iniciar(quente?.data);

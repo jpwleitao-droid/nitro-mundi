@@ -267,18 +267,29 @@ function criarMapa(p, fotoCeu) {
   // Nitros espalhados: ora um sozinho, ora um par, ora uma fila
   const nitros = [], passo = t.comp / 16; for (let i = 0; i < 16; i++) { const s = 70 + i * passo + (R() - .5) * 30, d = (R() < .5 ? -1 : 1) * (3 + R() * 3), tipo = i % 3; if (tipo === 0) nitros.push([s, d, 1]); else if (tipo === 1) nitros.push([s, -4.5, 1], [s, 4.5, 1]); else nitros.push([s, d, 2]); }
   const itens = nitros.map(([s, d, vale]) => ({ s: mod(s, t.comp), d, vale, volta: 0, pos: { ...t.em(s, d) } })), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  // Itens nunca somem no cenário: cor própria acima do limiar do brilho, sem neblina, um clarão atrás e um pouco maiores de longe.
+  // O brilho compensa a exposição de cada mundo, para ficar igual nos claros e nos escuros.
+  const forteB = 1 / Math.sqrt(vis.cor.exp), aceso = (cor2, k) => ({ vertexColors: true, fog: false, emissive: cor2, emissiveIntensity: k * forteB });
+  const deLonge = (n, cam) => cam ? clamp(Math.hypot(n.pos.x - cam.x, n.pos.z - cam.z) / 55, 1, 1.9) : 1;
+  const clarao = (l, rgb, tam, alto) => {
+    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { cor: { value: new THREE.Vector3(...rgb).multiplyScalar(forteB) }, tam: { value: tam } },
+      vertexShader: 'varying vec2 v;varying float a;uniform float tam;void main(){v=uv*2.-1.;vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float d=-c.z,e=length(instanceMatrix[0].xyz);c.xy+=position.xy*tam*e*(1.+d*.007);c.z+=.4;a=smoothstep(2.,9.,d)*smoothstep(420.,240.,d);gl_Position=projectionMatrix*c;}',
+      fragmentShader: 'varying vec2 v;varying float a;uniform vec3 cor;void main(){float r=length(v);if(r>1.)discard;float n=pow(1.-r,2.6),e=max(0.,1.-abs(v.x)*14.)*max(0.,1.-abs(v.y))+max(0.,1.-abs(v.y)*14.)*max(0.,1.-abs(v.x));gl_FragColor=vec4(cor*(n+e*.35*(1.-r))*a,1.);}' }), l.length);
+    m.frustumCulled = false; m.renderOrder = 4; g.add(m);
+    return { m, por: (i, n) => m.setMatrixAt(i, n ? _m.makeTranslation(n.pos.x, n.pos.y + alto, n.pos.z) : zero) };
+  };
   // Nitro simples: um cilindro azul. Duplo: dois cilindros laranja lado a lado.
   const garrafa = (c, x) => [[Cil(.34, .34, 1.1, 16), c, [x, 0, 0]], [Cil(.35, .35, .22, 16), '#ffffff', [x, .1, 0]], [Esf(.34, 16, 8), c, [x, .55, 0], [0, 0, 0], [1, .6, 1]], [Cil(.1, .1, .3), '#dfe6ea', [x, .85, 0]], [Cx(.4, .08, .12), '#d92b1c', [x, 1, 0]]];
   for (const [vale, geo, brilho, halo] of [[1, juntar(garrafa('#12a9e8', 0)), '#0a8fd8', [.05, 1.1, 2.2]], [2, juntar([...garrafa('#ff8a14', -.42), ...garrafa('#ff8a14', .42)]), '#e06400', [2.6, .95, .08]]]) {
-    const l = itens.filter(n => n.vale === vale), mi = new THREE.InstancedMesh(geo, pbr({ vertexColors: true, emissive: brilho, emissiveIntensity: .9, shininess: 100 }), l.length), ha = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2), basico({ map: texBrilho(), color: new THREE.Color(...halo), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), l.length);
+    const l = itens.filter(n => n.vale === vale), mi = new THREE.InstancedMesh(geo, pbr({ ...aceso(brilho, 2.4), shininess: 100 }), l.length), cl = clarao(l, vale > 1 ? [1.5, .6, .06] : [.05, .75, 1.6], vale > 1 ? 5.4 : 4.4, 1.2), ha = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2), basico({ map: texBrilho(), color: new THREE.Color(...halo), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), l.length);
     mi.frustumCulled = ha.frustumCulled = false; g.add(mi, ha);
-    anim.push(q => { l.forEach((n, i) => { if (n.volta > q) { mi.setMatrixAt(i, zero); ha.setMatrixAt(i, zero); return; } const { x, y, z } = n.pos; _m.compose(new THREE.Vector3(x, y + 1.05 + Math.sin(q * 3 + i) * .14, z), _q.setFromEuler(_e.set(.25, vale > 1 ? n.pos.rumo + Math.sin(q * 2 + i) * .5 : q * 2.4 + i, 0)), new THREE.Vector3(1.2, 1.2, 1.2)); mi.setMatrixAt(i, _m); ha.setMatrixAt(i, _m.makeTranslation(x, y + .12, z)); }); mi.instanceMatrix.needsUpdate = ha.instanceMatrix.needsUpdate = true; });
+    anim.push((q, dt, cam) => { l.forEach((n, i) => { if (n.volta > q) { mi.setMatrixAt(i, zero); ha.setMatrixAt(i, zero); cl.por(i); return; } const { x, y, z } = n.pos, e = 1.2 * deLonge(n, cam); cl.por(i, n); _m.compose(new THREE.Vector3(x, y + 1.05 * e / 1.2 + Math.sin(q * 3 + i) * .14, z), _q.setFromEuler(_e.set(.25, vale > 1 ? n.pos.rumo + Math.sin(q * 2 + i) * .5 : q * 2.4 + i, 0)), new THREE.Vector3(e, e, e)); mi.setMatrixAt(i, _m); ha.setMatrixAt(i, _m.makeTranslation(x, y + .12, z)); }); mi.instanceMatrix.needsUpdate = ha.instanceMatrix.needsUpdate = cl.m.instanceMatrix.needsUpdate = true; });
   }
 
   // Moedas em filas que serpenteiam
   const moedas = criarMoedas(t, R);
-  const mm2 = new THREE.InstancedMesh(juntar([[Cil(.5, .5, .1, 22).rotateX(Math.PI / 2), '#f0b429'], [Cil(.36, .36, .13, 22).rotateX(Math.PI / 2), '#ffd668']]), pbr({ vertexColors: true, metalness: .9, roughness: .25, emissive: '#6a4300', emissiveIntensity: .45 }), moedas.length); mm2.frustumCulled = false; g.add(mm2);
-  anim.push(q => { moedas.forEach((n, i) => { if (n.volta > q) return mm2.setMatrixAt(i, zero); const { x, y, z } = n.pos; _m.compose(new THREE.Vector3(x, y + .85, z), _q.setFromEuler(_e.set(0, q * 4 + i * .4, 0)), new THREE.Vector3(1, 1, 1)); mm2.setMatrixAt(i, _m); }); mm2.instanceMatrix.needsUpdate = true; });
+  const mm2 = new THREE.InstancedMesh(juntar([[Cil(.5, .5, .1, 22).rotateX(Math.PI / 2), '#f0b429'], [Cil(.36, .36, .13, 22).rotateX(Math.PI / 2), '#ffd668']]), pbr({ ...aceso('#ffa310', .72), metalness: .55, roughness: .25 }), moedas.length), clM = clarao(moedas, [1.25, .72, .1], 2.7, .9); mm2.frustumCulled = false; g.add(mm2);
+  anim.push((q, dt, cam) => { moedas.forEach((n, i) => { if (n.volta > q) { clM.por(i); return mm2.setMatrixAt(i, zero); } const { x, y, z } = n.pos, e = 1.12 * deLonge(n, cam); clM.por(i, n); _m.compose(new THREE.Vector3(x, y + .3 + .6 * e, z), _q.setFromEuler(_e.set(0, q * 4 + i * .4, 0)), new THREE.Vector3(e, e, e)); mm2.setMatrixAt(i, _m); }); mm2.instanceMatrix.needsUpdate = clM.m.instanceMatrix.needsUpdate = true; });
   // Quem dá a largada, num pódio ao lado da pista
   const moca = criarLargadora(p.id), om = t.em(6, -(MURO + 1.35)); moca.g.position.set(om.x, om.y + .75, om.z); moca.g.rotation.y = om.rumo + Math.PI + .55; g.add(moca.g);
 

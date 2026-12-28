@@ -52,6 +52,14 @@ function fachada(est, R) {
   const orm = telaTextura(W, H, x => { x.fillStyle = 'rgb(0,225,0)'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgb(0,22,150)'; for (const [a, b, w, h] of j) x.fillRect(a, b, w, h - (est === 1 ? 0 : 5)); }); orm.colorSpace = THREE.NoColorSpace; return [cor, orm];
 }
 
+// Fileiras de moedas nos trechos mais retos, suaves o bastante para o carro pegar todas
+function criarMoedas(t, R) {
+  const l = [], o = {}; for (let i = 0; i < 9; i++) {
+    const meio = 40 + (i + .5) * t.comp / 9.4; let s = meio, m = 1e9; for (let a = -49; a <= 49; a += 7) { let c = 0; for (let b = -56; b <= 42; b += 7) c = Math.max(c, Math.abs(t.em(meio + a + b, 0, o).k)); if (c < m) { m = c; s = meio + a; } }
+    const d = (R() - .5) * 8, q = (R() - .5) * 5; for (let k = 0; k < 6; k++) { const n = { s: mod(s + k * 7, t.comp), d: clamp(d + q * k / 5, -5.5, 5.5), volta: 0 }; n.pos = { ...t.em(n.s, n.d) }; l.push(n); }
+  } return l;
+}
+
 function criarMapa(p, fotoCeu) {
   const g = new THREE.Group(), t = criarTracado(p), R = sorteador(p.id.length * 977 + p.semente * 31 + p.n), anim = [];
   const vis = p.visual, lam = (o = {}, det = { tipo: vis.det, escala: vis.esc * 2, forca: vis.frc * .7 }) => pbr({ vertexColors: true, ...o }, det);
@@ -268,7 +276,7 @@ function criarMapa(p, fotoCeu) {
   }
 
   // Moedas em filas que serpenteiam
-  const moedas = []; for (let i = 0; i < 9; i++) { const s = 40 + (i + .5) * t.comp / 9.4, d = (R() - .5) * 9, q = (R() - .5) * 7; for (let k = 0; k < 6; k++) { const m = { s: mod(s + k * 7, t.comp), d: clamp(d + q * k / 5, -6.5, 6.5), volta: 0 }; m.pos = { ...t.em(m.s, m.d) }; moedas.push(m); } }
+  const moedas = criarMoedas(t, R);
   const mm2 = new THREE.InstancedMesh(juntar([[Cil(.5, .5, .1, 22).rotateX(Math.PI / 2), '#f0b429'], [Cil(.36, .36, .13, 22).rotateX(Math.PI / 2), '#ffd668']]), pbr({ vertexColors: true, metalness: .9, roughness: .25, emissive: '#6a4300', emissiveIntensity: .45 }), moedas.length); mm2.frustumCulled = false; g.add(mm2);
   anim.push(q => { moedas.forEach((n, i) => { if (n.volta > q) return mm2.setMatrixAt(i, zero); const { x, y, z } = n.pos; _m.compose(new THREE.Vector3(x, y + .85, z), _q.setFromEuler(_e.set(0, q * 4 + i * .4, 0)), new THREE.Vector3(1, 1, 1)); mm2.setMatrixAt(i, _m); }); mm2.instanceMatrix.needsUpdate = true; });
   // Quem dá a largada, num pódio ao lado da pista

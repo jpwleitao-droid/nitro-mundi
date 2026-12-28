@@ -41,7 +41,7 @@ class Corrida {
   manobras(dt) {
     const k = this.eu; if (k.fim || this.estado === 'contagem') return;
     if ((k.comboT -= dt) < 0) k.combo = 0;
-    for (const n of this.mapa.moedas) if (n.volta <= this.tempo) { const s = mod(n.s - k.p + this.L / 2, this.L) - this.L / 2; if (Math.abs(s) < 2.6 + k.ima && Math.abs(n.d - k.d) < 1.6 + k.ima * .55) { n.volta = this.tempo + 12; this.premiar('moeda', 10, .1); } }
+    for (const n of this.mapa.moedas) if (n.volta <= this.tempo) { const s = mod(n.s - k.p + this.L / 2, this.L) - this.L / 2; if (Math.abs(s) < 2.6 + k.ima && Math.abs(n.d - k.d) < 2.1 + k.ima * .5) { n.volta = this.tempo + 12; k.moedaT = this.tempo; this.premiar('moeda', 3, .05); } }
     for (const o of this.cars) if (o !== k) { const s = mod(o.p - k.p + this.L / 2, this.L) - this.L / 2; if (o.frente > 0 && s <= 0 && s > -6 && k.vel > 25 && Math.abs(o.d - k.d) < 3.4) this.premiar('fino', 60, .5); o.frente = s; }
     if (Math.abs(k.desliza) > .165 && k.vel > 36) { k.arrasto = (k.arrasto || 0) + dt; if (k.arrasto > .8) { k.arrasto = 0; this.premiar('derrapa', 30, .25); } } else k.arrasto = 0;
   }
@@ -49,14 +49,25 @@ class Corrida {
   limite(k, folga = .93) {
     let lim = 1e9; for (let a = 0; a < 80; a += 16) { const c = Math.abs(this.t.em(k.p + a, 0, this.aux ||= {}).k); lim = Math.min(lim, Math.sqrt(k.ader * folga / Math.max(c, 1e-4)) + a * .22); } return lim;
   }
+  // Sem ninguém virando, o carro segue as moedas até o fim da fileira. Um nitro quase na frente
+  // tem a vez, menos no meio de uma fileira já começada.
+  isca(k) {
+    if (k.mira) { const s = mod(k.mira.s - k.p, this.L); if (s < 90 && k.mira.volta <= this.tempo) return { d: k.mira.d, falta: s }; k.mira = null; }
+    let m = null, falta = 50 + k.vel * 1.1; const olhar = (l, perto) => { for (const n of l) if (n.volta <= this.tempo) { const s = mod(n.s - k.p, this.L); if (s > 1 && s < falta && Math.abs(n.d - k.d) < perto) { falta = s; m = n; } } };
+    olhar(this.mapa.moedas, 20); if (falta > 35 + k.vel * .8 && this.tempo - (k.moedaT ?? -9) > .6) olhar(this.mapa.itens, 2.4);
+    return m && { d: m.d, falta };
+  }
   // Ajuda de direção: o carro acompanha a curva sozinho e os botões só levam para um lado ou outro.
   // Perto do muro o desvio diminui, e em curva fechada demais ele alivia um pouco a velocidade.
   ajudar(k, c) {
     const v = Math.max(k.vel, 1), curva = this.t.em(k.p + v * .12, 0, this.aux ||= {}).k * v * v / k.ader, sobra = MURO - k.c.W / 2 - .7;
     let quer = c.giro * lerp(.3, .2, smooth(20, 70, v));
+    // Ao soltar o botão alinhado com um nitro, ele vira o alvo até ser pego
+    if (c.giro) { k.virou = 1; k.mira = null; } else if (k.virou) { k.virou = 0; let p = 80; for (const n of this.mapa.itens) { const s = mod(n.s - k.p, this.L); if (n.volta <= this.tempo && s < p && Math.abs(n.d - k.d) < 3) { p = s; k.mira = n; } } }
+    let calma = 1; if (!c.giro) { const n = this.isca(k); if (n && (n.d - k.d) * curva < -.6) calma = .9; if (n) quer = clamp((n.d - k.d) / Math.max(n.falta, v * .2, 8) * 1.7, -.24, .24); }
     const espaco = Math.max(0, sobra - Math.sign(quer || k.psi) * k.d), m = Math.sqrt(k.ader * Math.max(.05, 1 - (quer * curva < 0 ? Math.abs(curva) : 0)) * espaco) / v; quer = clamp(quer, -m, m);
-    if (!c.giro && Math.abs(k.d) > sobra) quer = -Math.sign(k.d) * .04;
-    const lim = this.limite(k); return { ...c, giro: clamp((quer - k.psi) * 5 + curva, -1, 1), gas: c.gas && v < lim, freio: c.freio || v > lim + 4 };
+    if (!quer && Math.abs(k.d) > sobra) quer = -Math.sign(k.d) * .04;
+    const lim = this.limite(k) * calma; return { ...c, giro: clamp((quer - k.psi) * 5 + curva, -1, 1), gas: c.gas && v < lim, freio: c.freio || v > lim + 4 };
   }
   pilotar(k, dt) {
     const e = {}, ia = k.ia ||= { alvo: 0, pref: 0, erro: 0 }, ka = this.t.em(k.p + 22 + k.vel * .35, 0, e).k;
@@ -111,7 +122,7 @@ class Corrida {
   regras(k) {
     if (this.estado !== 'contagem') for (const n of this.mapa.itens) if (n.volta <= this.tempo && (n.vale < 2 || k === this.eu)) {
       const s = mod(n.s - k.p + this.L / 2, this.L) - this.L / 2;
-      if (Math.abs(s) < 2.8 && Math.abs(n.d - k.d) < 1.75 + (k.ima || 0) * .4) { n.volta = this.tempo + 7; k.nitro = Math.min(100, k.nitro + 34 * n.vale); if (k === this.eu) { if (n.vale > 1) { k.forte = 68; k.conta.duplo++; } k.conta.nitro++; k.comboT = 4.5; this.eventos.push(['nitro', n]); } }
+      if (Math.abs(s) < 2.8 && Math.abs(n.d - k.d) < (k === this.eu ? 2.4 : 1.75) + (k.ima || 0) * .4) { n.volta = this.tempo + 7; k.nitro = Math.min(100, k.nitro + 34 * n.vale); if (k === this.eu) { if (n.vale > 1) { k.forte = 68; k.conta.duplo++; } k.conta.nitro++; k.comboT = 4.5; this.eventos.push(['nitro', n]); } }
     }
     const v = clamp(Math.floor(k.p / this.L) + 1, 1, 99);
     if (v > k.volta) { k.volta = v; if (k === this.eu && !k.fim) { const q = this.tempo - (k.ini ?? this.larga); k.melhor = Math.min(k.melhor ?? 1e9, q); k.ini = this.tempo; if (v <= this.pista.voltas) this.eventos.push(['volta', v, q]); } }

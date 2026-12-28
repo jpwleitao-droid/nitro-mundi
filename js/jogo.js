@@ -18,7 +18,7 @@ function reporMissoes() { S.missoes = S.missoes.filter(m => MISSOES[m.t]); while
 const missaoTxt = m => MISSOES[m.t][0].replace('{}', MISSOES[m.t][1]);
 
 // ---------- Cena ----------
-let teste = null, mapaPronto = null, R, cam, garagem, palco, carroG, corrida = null, cenaC = null, pausado = false, dprMax = Math.min(devicePixelRatio || 1, 2), escala = 1;
+let teste = null, mapaPronto = null, R, cam, garagem, palco, carroG, corrida = null, cenaC = null, pausado = false, dprMax = Math.min(devicePixelRatio || 1, 2);
 const envDe = (cores, forca = 6) => { // ambiente simples para reflexos na pintura
   const s = new THREE.Scene(), g = telaTextura(16, 128, (x) => { const l = x.createLinearGradient(0, 0, 0, 128); cores.forEach((c, i) => l.addColorStop(i / (cores.length - 1), c)); x.fillStyle = l; x.fillRect(0, 0, 16, 128); });
   s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.MeshBasicMaterial({ map: g, side: THREE.BackSide })));
@@ -28,7 +28,7 @@ const envDe = (cores, forca = 6) => { // ambiente simples para reflexos na pintu
 };
 function montarGaragem() {
   garagem = new THREE.Scene(); garagem.background = new THREE.Color('#1496b8'); garagem.fog = new THREE.Fog('#1496b8', 16, 34);
-  garagem.environment = envDe(['#8fb9c6', '#4b8294', '#23414c', '#0f1c22'], 3.4);
+  garagem.environment = envDe(['#8fb9c6', '#4b8294', '#23414c', '#0f1c22'], 3.4); Graficos.imagem('img/ceu/garagem.jpg').then(f => { garagem.environment.dispose(); garagem.environment = Graficos.estudio(f); }, () => {});
   const chao = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), pbr({ color: '#17a3c8', roughness: .5, metalness: .1, envMapIntensity: .35 }, { tipo: 'asfalto', escala: .5, forca: .15 })); garagem.add(chao);
   // Faixa de largada pintada no estúdio
   const tx = telaTextura(1024, 256, (x) => { for (let i = 0; i < 32; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) { x.fillStyle = '#ffffff'; x.fillRect(i * 32, j * 32, 32, 32); } });
@@ -197,20 +197,20 @@ function caixa(titulo, html, botoes, classe = '') {
   $('ct').textContent = titulo; $('cc').onclick = null; $('cc').innerHTML = html; $('cb').innerHTML = botoes.map(([t], i) => `<button type="button" class="${i ? '' : 'forte'}">${t}</button>`).join('');
   [...$('cb').children].forEach((b, i) => b.onclick = () => { if (botoes[i][2] !== 'fica') $('caixa').hidden = true; botoes[i][1](b); }); $('caixa').hidden = false; $('cb').firstChild.focus({ preventScroll: true });
 }
-const nivelInicial = () => S.graf === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : S.graf;
+const nivelInicial = () => { Graficos.corteRes = S.graf === 'auto' && S.passo ? S.passo.c : 1; return S.graf === 'auto' ? S.passo?.n ?? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : S.graf; };
 function aplicarNivel(n) { // liga e desliga efeitos conforme a qualidade
-  Graficos.definirNivel(n); const q = Graficos.config; dprMax = Math.min(devicePixelRatio || 1, q.dpr);
-  if (mapaPronto) { const { sol, campo, arvores } = mapaPronto.mapa; for (const a of arvores) { a.count = Math.ceil(a.total * [.5, .7, 1][Graficos.nivel]); a.layers.set(Graficos.nivel > 1 ? 0 : 1); } sol.castShadow = q.sombra > 0; if (q.sombra && sol.shadow.mapSize.x !== q.sombra) { sol.shadow.mapSize.set(q.sombra, q.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; } campo.densidade = q.campo; } medir();
+  Graficos.definirNivel(n); const q = Graficos.config; dprMax = Math.min(devicePixelRatio || 1, q.telaMax);
+  if (mapaPronto) { const { sol, campo, arvores } = mapaPronto.mapa; for (const a of arvores) { a.count = Math.ceil(a.total * [.65, .85, 1][Graficos.nivel]); a.layers.set(Graficos.nivel > 1 ? 0 : 1); } sol.castShadow = q.sombra > 0; if (q.sombra && sol.shadow.mapSize.x !== q.sombra) { sol.shadow.mapSize.set(q.sombra, q.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; } campo.densidade = q.campo; } medir();
 }
 // Todos os ajustes em um só lugar; abre pelo menu e pela pausa
 const AJUSTES = [['som', 'Som', () => !S.mudo, () => { S.mudo = !S.mudo; Som.ligar(); Som.mudar(S.mudo); }], ['musica', 'Música', () => S.musica, () => { S.musica = !S.musica; Som.ligar(); Som.tocar(S.musica); }], ['auto', 'Acelerar sozinho', () => S.auto, () => { S.auto = !S.auto; body.classList.toggle('auto', S.auto); }]];
 function ajustes(depois = () => {}) {
-  caixa('Ajustes', `<div class="linhas">${AJUSTES.map(([k, t, v]) => `<button type="button" role="switch" id="a-${k}" data-a="${k}" aria-checked="${v()}">${t}<i></i></button>`).join('')}<div><span id="tg">Gráficos</span><div class="chave" role="group" aria-labelledby="tg">${[['auto', 'Automático'], [0, 'Baixo'], [1, 'Médio'], [2, 'Alto']].map(([x, t]) => `<button type="button" id="q-${x}" data-q="${x}" aria-pressed="${S.graf === x}">${t}</button>`).join('')}</div></div></div>`,
+  caixa('Ajustes', `<div class="linhas">${AJUSTES.map(([k, t, v]) => `<button type="button" role="switch" id="a-${k}" data-a="${k}" aria-checked="${v()}">${t}<i></i></button>`).join('')}<div><span id="tg">Gráficos</span><div class="chave" role="group" aria-labelledby="tg">${[['auto', 'Automático'], [0, 'Leve'], [1, 'Médio'], [2, 'Alto']].map(([x, t]) => `<button type="button" id="q-${x}" data-q="${x}" aria-pressed="${S.graf === x}">${t}</button>`).join('')}</div></div></div>`,
     [['Pronto', depois], ...(corrida ? [] : [['Como jogar', () => ajuda()]]), ...(Conta.ativo && !corrida ? [[Conta.email ? 'Sua conta' : 'Entrar na conta', abrirConta]] : [])]);
   $('cc').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.a) { const a = AJUSTES.find(x => x[0] === b.dataset.a); a[3](); b.setAttribute('aria-checked', a[2]()); }
-    else { S.graf = b.dataset.q === 'auto' ? 'auto' : +b.dataset.q; escala = 1; aplicarNivel(nivelInicial()); document.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (corrida) renderCorrida(0); } guardar();
+    else { S.graf = b.dataset.q === 'auto' ? 'auto' : +b.dataset.q; S.passo = null; limite = 0; aplicarNivel(nivelInicial()); document.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (corrida) renderCorrida(0); } guardar();
   };
 }
 $('ajustes').onclick = () => ajustes();
@@ -228,6 +228,7 @@ let fagulhas, miniBase, sacode = 0, cont = 0, gritoT = 0, rumoCam = 0, acum = 0;
 let popT; const mostrar = t => { $('pop').textContent = t; $('pop').classList.add('on'); clearTimeout(popT); popT = setTimeout(() => $('pop').classList.remove('on'), 900); };
 const gritar = (t, s = 1) => { $('grito').textContent = t; $('grito').classList.add('on'); gritoT = s; };
 const soltarMapa = () => { if (mapaPronto) { mapaPronto.ceu.soltar(); mapaPronto.mapa.sol.shadow.map?.dispose(); descartar(mapaPronto.cena); mapaPronto = null; } };
+let pedido = 0;
 function encerrar() {
   if (!corrida) return; Som.parar(); const e = corrida.eu; if (!e.fim && e.bonus) { S.grana += e.bonus; guardar(); }
   for (const k of corrida.cars) { corrida.mapa.grupo.remove(k.m); descartar(k.m); } cenaC.remove(fagulhas.obj); descartar(fagulhas.obj); corrida = cenaC = null; pausado = false; $('caixa').hidden = true; medir();
@@ -235,14 +236,18 @@ function encerrar() {
 function comecar(chave, carroId = teste || S.carro) {
   encerrar(); const p = fase(chave), id = escolhida = p.chave, c = CARROS.find(q => q.id === carroId), novoMapa = mapaPronto?.id !== id; if (novoMapa) $('aviso').innerHTML = `<span><small>${p.nome}, nível ${p.n + 1}</small><br>${p.titulo}</span>`;
   if (teste) { S.testes.push(teste); guardar(); teste = null; }
-  setTimeout(() => {
+  const vez = ++pedido; montar();
+  async function montar() {
     if (novoMapa) {
-      soltarMapa(); const cena = new THREE.Scene(), mapa = criarMapa(p); cena.fog = new THREE.Fog(p.ceu[2], ...p.neblina); const ceu = Graficos.assarCeu(mapa.matCeu); cena.background = ceu.fundo; cena.environment = ceu.luz; cena.add(mapa.grupo); mapaPronto = { id, cena, mapa, ceu }; aplicarNivel(Graficos.nivel);
+      const lista = ['asfalto', 'concreto', 'casca', ...FOTOS_DE[p.id]]; let ceuF; await new Promise(ok => setTimeout(ok, 30));
+      try { [ceuF] = await Promise.all([Graficos.imagem(`img/ceu/${p.id}.jpg`), Graficos.fotos(lista)]); } catch { if (vez !== pedido) return; $('aviso').textContent = ''; irPara('pistas'); return aviso('Não deu para carregar a pista. Confira a internet e tente de novo.'); }
+      if (vez !== pedido) return;
+      soltarMapa(); Graficos.aliviar(lista); const cena = new THREE.Scene(), mapa = criarMapa(p, ceuF); cena.fog = new THREE.Fog(corHorizonte(p.id), ...p.neblina); const ceu = Graficos.assarCeu(mapa.matCeu); cena.environment = ceu.luz; cena.add(mapa.grupo, ceu.cupula); mapaPronto = { id, cena, mapa, ceu }; aplicarNivel(Graficos.nivel);
     }
     cenaC = mapaPronto.cena; corrida = new Corrida(p, c, visual(c), nivel(c), mapaPronto.mapa); corrida.nivelAntes = nivelDe(S.xp);
     fagulhas = criarFagulhas(); cenaC.add(fagulhas.obj); miniBase = desenharMini(); cont = 4; sacode = 0; rumoCam = corrida.eu.o.rumo; acum = 0; soltar(); $('bonus').textContent = ''; $('grito').classList.remove('on');
-    body.dataset.tela = 'corrida'; pausado = false; medir(); filmar(1); Graficos.corte(); if (novoMapa) R.compile(cenaC, cam); $('aviso').textContent = ''; ultimo = performance.now();
-  }, novoMapa ? 40 : 0);
+    body.dataset.tela = 'corrida'; pausado = true; medir(); filmar(1); Graficos.corte(); if (novoMapa) { try { await Promise.race([R.compileAsync(cenaC, cam), new Promise(ok => setTimeout(ok, 12000))]); } catch {} if (vez !== pedido || !corrida) return; renderCorrida(.016); Graficos.corte(); } $('aviso').textContent = ''; pausado = document.hidden; if (pausado) menuPausa(); ultimo = performance.now(); tempos.length = 0;
+  }
 }
 // Partículas em um só desenho: fagulhas somam luz, fumaça e poeira cobrem o fundo
 function criarFagulhas() {
@@ -270,8 +275,8 @@ function renderCorrida(dt) {
   const k = corrida.eu, o = k.o, m = corrida.mapa, v = corrida.pista.visual, abre = corrida.tempo < 2.3, q = Graficos.config, foco = abre ? m.moca.g.position : k.m.position;
   Graficos.u.tempo.value = corrida.tempo; const a = abre ? 0 : 24; m.seguir(foco.x + Math.sin(o.rumo) * a, foco.y, foco.z + Math.cos(o.rumo) * a, q.sombra); m.campo.atualizar(foco.x + Math.sin(o.rumo) * a, foco.z + Math.cos(o.rumo) * a);
   for (const x of corrida.cars) { const perto = x === k || x.m.position.distanceToSquared(cam.position) < (Graficos.nivel > 1 ? 2500 : 700); for (const y of x.m.userData.miudos) y.visible = perto; }
-  espelho.ponto.set(o.x, o.y + .015, o.z); espelho.normal.set(-Math.sin(o.rumo) * Math.sin(o.rampa), Math.cos(o.rampa), -Math.cos(o.rumo) * Math.sin(o.rampa)); fagulhas.m.uniforms.alt.value = R.getDrawingBufferSize(new THREE.Vector2()).y / 2 / Math.tan(cam.fov * Math.PI / 360);
-  Graficos.desenhar(cenaC, cam, { espelho, sol: { dir: m.dirSol, cor: corrida.pista.sol[0], forca: v.raios }, cor: v.cor, carros: corrida.cars, dt, borrao: calmo || abre ? 0 : 1.1 });
+  espelho.ponto.set(o.x, o.y + .015, o.z); espelho.normal.set(-Math.sin(o.rumo) * Math.sin(o.rampa), Math.cos(o.rampa), -Math.cos(o.rumo) * Math.sin(o.rampa)); fagulhas.m.uniforms.alt.value = Graficos.altura / 2 / Math.tan(cam.fov * Math.PI / 360);
+  Graficos.desenhar(cenaC, cam, { espelho, sol: { dir: m.dirSol, cor: corrida.pista.sol[0], forca: v.raios }, cor: v.cor, carros: corrida.cars, dt, borrao: calmo || abre ? 0 : .62 });
 }
 const mc = $('mini').getContext('2d'), mp = (x, z) => [110 + x * escM, 110 + z * escM]; let escM = .31;
 function desenharMini() {
@@ -367,30 +372,34 @@ function orientar() {
 }
 const noPalco = () => ['garagem', 'oficina'].includes(body.dataset.tela);
 function medir() {
-  if (!R || !cam) return; const [w, h] = tamanho(); if (!w || !h) return; R.setPixelRatio(dprMax * escala); R.setSize(w, h, false); cam.aspect = w / h; cam.clearViewOffset();
+  if (!R || !cam) return; const [w, h] = tamanho(); if (!w || !h) return; R.setPixelRatio(dprMax); R.setSize(w, h, false); cam.aspect = w / h; cam.clearViewOffset();
   if (noPalco()) { // centraliza o carro na área livre: à direita do menu e da ficha, acima dos botões ou da gaveta
     const of = body.dataset.tela === 'oficina', e = $('menu').offsetWidth, x0 = of ? e : e + document.querySelector('.ficha').offsetWidth * .55, y1 = of ? $('gaveta').offsetTop : h - $('acao').offsetHeight * .6, fw = w - x0, tg = 2 * Math.tan(16 * Math.PI / 180);
     cam.setViewOffset(w, h, w / 2 - (x0 + w) / 2, h / 2 - y1 / 2 - (of ? h * .035 : 0), w, h); palco.userData.dist = Math.max(5.4 * h / fw, (of ? 2.15 : 2.6) * h / y1) / tg + 2; garagem.fog.near = palco.userData.dist + 5; garagem.fog.far = palco.userData.dist + 24;
   }
   cam.updateProjectionMatrix();
 }
-let abriu = false, ultimo = 0, lento = 0, quadros = 0, girado = -.65;
+let abriu = false, ultimo = 0, girado = -.65;
+// Ajuste ao aparelho: tenta um passo mais leve e só o mantém se a corrida ficar mesmo mais lisa.
+// Se nada melhora, o limite é do próprio aparelho (pouca energia trava em 30 quadros) e a imagem volta a ficar nítida.
+const passoLeve = () => Graficos.nivel > 0 ? { n: Graficos.nivel - 1, c: 1 } : Graficos.corteRes > .81 ? { n: 0, c: Graficos.corteRes - .1 } : null, porPasso = p => { Graficos.corteRes = p.c; aplicarNivel(p.n); Graficos.corte(); };
+let tempos = [], prova = null, limite = 0;
+function regular(dt) {
+  if (S.graf !== 'auto' || corrida.tempo < 2.6 || corrida.eu.fim) { tempos.length = 0; return; }
+  tempos.push(dt); if (tempos.length < (prova ? 50 : 70)) return; const l = tempos.slice(12).sort((a, b) => a - b), m = l[l.length >> 1]; tempos = [];
+  if (prova) { const p = prova; prova = null; if (m > p.m * .93) { limite = m; porPasso(p.volta); } else { S.passo = { n: Graficos.nivel, c: Graficos.corteRes }; guardar(); } return; }
+  if (m < .0215 || limite && m < limite * 1.25) return; const x = passoLeve(); if (x) { prova = { m, volta: { n: Graficos.nivel, c: Graficos.corteRes } }; porPasso(x); }
+}
 function quadro(q) {
   requestAnimationFrame(quadro); const bruto = (q - ultimo) / 1000, dt = clamp(bruto, 0, .05); ultimo = q; if (document.hidden) return;
   if (corrida) {
     if (pausado) return;
-    // Se o aparelho não acompanha, reduz a resolução
-    if (bruto < 2) { // decide a cada 60 quadros ou 1,5 s; em aparelho muito lento cai logo de nível
-      lento += bruto; quadros++; if (quadros === 60 || (lento > 1.5 && quadros > 3)) {
-        const media = lento / quadros, auto = S.graf === 'auto' && Graficos.nivel > 0; lento = quadros = 0;
-        if (media > .026) { if (auto && (media > .05 || escala < .75)) { escala = 1; aplicarNivel(Graficos.nivel - 1); } else if (escala > .5) { escala *= .85; medir(); } }
-      }
-    }
+    if (bruto < 1) regular(bruto);
     acum = Math.min(acum + dt, .1); const cmd = comando(); while (acum >= 1 / 120) { corrida.passo(1 / 120, cmd); acum -= 1 / 120; }
     const n = Math.ceil(corrida.larga - corrida.tempo); if (corrida.estado === 'contagem' && n < cont && n > 0 && n < 4) { cont = n; gritar(String(n), .8); Som.bipe(520, .18); }
     if (gritoT > 0 && (gritoT -= dt) <= 0) $('grito').classList.remove('on');
     eventos(); if (!corrida) return; const k = corrida.eu, der = Math.abs(k.desliza) > .19 && k.vel > 40;
-    if (Graficos.nivel || der) soltarRastro(dt);
+    soltarRastro(dt);
     marcha = cambio(k, dt); Som.motor(giros, marcha, k.vel * 3.6, k.gas, k.usando, der); sacode = Math.max(k.usando ? .035 : 0, sacode - dt * 1.2); fagulhas.passo(dt); filmar(dt); corrida.mapa.moca.animar(corrida.tempo, corrida.tempo - corrida.larga); corrida.mapa.animar(corrida.tempo, dt, cam.position); hud(dt); if (abriu !== corrida.tempo < 2.3) { abriu = corrida.tempo < 2.3; Graficos.corte(); } renderCorrida(dt);
   } else if (noPalco() && palco) {
     if (!calmo && !arrasta) girado += dt * .22; palco.rotation.y = girado; cam.fov = 32; const d = palco.userData.dist || 10; cam.position.set(0, d * .2 + .3, d); cam.lookAt(0, .75, 0); cam.updateProjectionMatrix(); Graficos.desenhar(garagem, cam, { espelho: espG, raioAO: .45, cor: { exp: .84, con: 1.1, sat: 1.12, brilho: .1, lim: 1.6 } });
@@ -417,6 +426,7 @@ function iniciar(ext) {
   if (!window.THREE) { $('aviso').textContent = 'Não foi possível carregar o motor 3D. Verifique a internet e recarregue.'; return; }
   try { R = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' }); } catch { $('aviso').textContent = 'Este navegador está sem WebGL, necessário para o jogo em 3D.'; return; }
   Graficos.iniciar(R); aplicarNivel(nivelInicial()); cam = new THREE.PerspectiveCamera(60, 1, .3, 3200);
+  tela.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.graf === 'auto') S.passo = { n: 0, c: .8 }; else S.graf = Math.max(0, S.graf - 1); guardar(); pausado = true; $('aviso').textContent = 'Reabrindo com gráficos mais leves…'; setTimeout(() => location.reload(), 900); });
   montarGaragem(); porCarro(); reporMissoes(); desenharGaragem(); orientar(); addEventListener('resize', orientar); $('aviso').textContent = ''; requestAnimationFrame(quadro);
   J.addEventListener('focusout', () => setTimeout(orientar, 300)); Conta.carregar().then(() => { if (Conta.ativo) { atualizarDono(); voltaDaCompra(); } });
 }

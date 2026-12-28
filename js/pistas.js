@@ -1,18 +1,20 @@
 // Os seis mundos: cores, clima, prêmio e velocidade de base. Os circuitos de cada nível estão em fases.js.
 const PISTAS = [
-  { id: 'praia', visual: { nuvem: .5, corNuvem: '#fff4e6', det: 'folha', chao: 'areia', esc: .22, frc: .9, molhado: .5, pocas: 1, raios: .55, cor: { exp: .9, con: 1.07, sat: 1.12, sombra: '#eef4ff', luz: '#fff8ec', brilho: .2 } }, nome: 'Baía Tropical', frase: 'Avenida à beira-mar, palmeiras e sol baixo', nivel: 'Fácil', premio: 1500, base: 190, ader: 1, voltas: 2,
-    ceu: ['#1767b8', '#59b7e6', '#ffe0ad'], neblina: [260, 1700], luz: ['#fff0d2', 2.6], amb: ['#bfe4ff', '#c9a878', 1.5], sol: ['#fff6d8', .3, .9], pista: '#50555c', linha: '#ffffff', zebra: ['#e5392b', '#ffffff'], muro: ['#f7f7f2', '#1b9ac9'] },
-  { id: 'canion', visual: { nuvem: .3, corNuvem: '#ffe2c4', det: 'rocha', chao: 'areia', esc: .16, frc: 1.2, molhado: 0, pocas: 1, raios: .7, cor: { exp: .92, con: 1.1, sat: 1.06, sombra: '#efe6ff', luz: '#fff1dc', brilho: .2 } }, nome: 'Cânion Rubro', frase: 'Arcos de pedra, cactos e retas longas', nivel: 'Fácil', premio: 2000, base: 202, ader: 1, voltas: 2,
-    ceu: ['#2b7fae', '#f0b98a', '#ffd9b0'], neblina: [260, 1500], luz: ['#ffd9ae', 2.8], amb: ['#ffe0c4', '#c98a66', 2], sol: ['#fff2cf', .35, .5], pista: '#6a4b42', linha: '#ffe9c9', zebra: ['#8d2f1c', '#f2d2a4'], muro: ['#b5532f', '#f2d2a4'] },
+  { id: 'praia', visual: { nuvem: .5, corNuvem: '#fff4e6', det: 'folha', chao: 'areia', esc: .22, frc: .9, molhado: .5, pocas: 1, raios: .55, cor: { exp: .98, con: 1.1, sat: 1.02, sombra: '#e8f0ff', luz: '#fff6e6', brilho: .2 } }, nome: 'Baía Tropical', frase: 'Avenida à beira-mar, palmeiras e sol baixo', nivel: 'Fácil', premio: 1500, base: 190, ader: 1, voltas: 2,
+    ceu: ['#1767b8', '#59b7e6', '#ffe0ad'], neblina: [260, 1700], luz: ['#fff0d2', 2.6], amb: ['#bfe4ff', '#c9a878', 1.5], sol: ['#fff6d8', .3, .9], pista: '#5a5c5e', linha: '#f2f0ea', zebra: ['#a8342a', '#dcd8ce'], muro: ['#c9c6bd', '#3b6f86'] },
+  { id: 'canion', visual: { nuvem: .3, corNuvem: '#ffe2c4', det: 'rocha', chao: 'terra', esc: .16, frc: 1.2, molhado: 0, pocas: 1, raios: .7, cor: { exp: 1.02, con: 1.12, sat: 1, sombra: '#e6e6ff', luz: '#ffeed4', brilho: .24 } }, nome: 'Cânion Rubro', frase: 'Arcos de pedra, cactos e retas longas', nivel: 'Fácil', premio: 2000, base: 202, ader: 1, voltas: 2,
+    ceu: ['#2b7fae', '#f0b98a', '#ffd9b0'], neblina: [260, 1500], luz: ['#ffd9ae', 2.8], amb: ['#ffe0c4', '#c98a66', 2], sol: ['#fff2cf', .35, .5], pista: '#5c524c', linha: '#efe0c2', zebra: ['#8a3a28', '#d8c6a8'], muro: ['#b9ab98', '#8c4a34'] },
   { id: 'doce', visual: { nuvem: .62, corNuvem: '#ffeef6', det: 'creme', chao: 'creme', esc: .2, frc: .7, molhado: .7, pocas: 1, raios: .35, cor: { exp: .7, con: 1.08, sat: 1.16, sombra: '#fff0fb', luz: '#ffffff', brilho: .2 } }, nome: 'Reino Doce', frase: 'Pirulitos gigantes, sorvete e chocolate', nivel: 'Médio', premio: 2800, base: 216, ader: 1, voltas: 2,
     ceu: ['#6cc4ee', '#ffc1dc', '#fff0f4'], neblina: [170, 850], luz: ['#fff4ee', 2.4], amb: ['#ffe3f1', '#f7a8c9', 1.7], sol: ['#ffffff', .6, .5], pista: '#5b3426', linha: '#ffe7f0', zebra: ['#ff5f9e', '#ffffff'], muro: ['#ff8fbd', '#ffffff'], clima: 'confete' },
-  { id: 'gelo', visual: { nuvem: .3, corNuvem: '#7fb2cc', det: 'neve', chao: 'neve', esc: .18, frc: .8, molhado: .85, pocas: .75, raios: .5, cor: { exp: .98, con: 1.1, sat: 1.02, sombra: '#dfeaff', luz: '#f7fbff', brilho: .28 } }, nome: 'Pico Gelado', frase: 'Aurora no céu e asfalto escorregadio', nivel: 'Médio', premio: 3600, base: 226, ader: .86, voltas: 2,
-    ceu: ['#071a3a', '#1f5d86', '#a9d6e4'], neblina: [120, 700], luz: ['#cfe4ff', 1.7], amb: ['#a9d2f2', '#dbeaf4', 1.4], sol: ['#e6f3ff', .5, .6], estrelas: 1, pista: '#5e6e7c', linha: '#e9f6ff', zebra: ['#2374ab', '#ffffff'], muro: ['#d9ecf5', '#2374ab'], clima: 'neve' },
-  { id: 'apocalipse', visual: { nuvem: .78, corNuvem: '#6b2c16', det: 'concreto', chao: 'rocha', esc: .14, frc: 1.2, molhado: .45, pocas: 1, raios: 1.1, cor: { exp: 1.75, con: 1.08, sat: .95, sombra: '#e6ecff', luz: '#ffeeda', brilho: .34, vin: .3 } }, nome: 'Fim do Mundo', frase: 'Cidade em ruínas, fogo e cinzas no ar', nivel: 'Difícil', premio: 4800, base: 240, ader: .97, voltas: 2,
+  { id: 'gelo', visual: { nuvem: .3, corNuvem: '#7fb2cc', det: 'neve', chao: 'neve', esc: .18, frc: .8, molhado: .85, pocas: .75, raios: .5, cor: { exp: 1.35, con: 1.08, sat: .95, sombra: '#dfeaff', luz: '#f7fbff', brilho: .3 } }, nome: 'Pico Gelado', frase: 'Aurora no céu e asfalto escorregadio', nivel: 'Médio', premio: 3600, base: 226, ader: .86, voltas: 2,
+    ceu: ['#071a3a', '#1f5d86', '#a9d6e4'], neblina: [120, 700], luz: ['#cfe4ff', 1.7], amb: ['#a9d2f2', '#dbeaf4', 1.4], sol: ['#e6f3ff', .5, .6], estrelas: 1, pista: '#5e6e7c', linha: '#e9f6ff', zebra: ['#2c5f86', '#dfe6ea'], muro: ['#b9c4ca', '#37617e'], clima: 'neve' },
+  { id: 'apocalipse', visual: { nuvem: .78, corNuvem: '#6b2c16', det: 'concreto', chao: 'terra', esc: .14, frc: 1.2, molhado: .45, pocas: 1, raios: 1.1, cor: { exp: 1.75, con: 1.08, sat: .95, sombra: '#e6ecff', luz: '#ffeeda', brilho: .34, vin: .3 } }, nome: 'Fim do Mundo', frase: 'Cidade em ruínas, fogo e cinzas no ar', nivel: 'Difícil', premio: 4800, base: 240, ader: .97, voltas: 2,
     ceu: ['#2b1512', '#8a3418', '#e8813a'], neblina: [70, 560], luz: ['#ffb27a', 2], amb: ['#d9875c', '#3a2620', 1.25], sol: ['#ff5a2a', .16, .75], pista: '#3d3936', linha: '#a89a80', zebra: ['#6e2f1e', '#8c8070'], muro: ['#7d756b', '#c0521f'], clima: 'cinza' },
   { id: 'neon', visual: { nuvem: .42, corNuvem: '#3a1c66', det: 'concreto', chao: 'concreto', esc: .2, frc: .6, molhado: 1, pocas: .35, raios: .3, cor: { exp: 1.05, con: 1.12, sat: 1.1, sombra: '#e8e4ff', luz: '#ffffff', brilho: .42, lim: .85, vin: .28 } }, nome: 'Neon 2099', frase: 'Metrópole futurista com carros voadores', nivel: 'Extremo', premio: 7000, base: 262, ader: 1.04, voltas: 2,
     ceu: ['#07051c', '#24104f', '#8a2a86'], neblina: [120, 760], luz: ['#b9a8ff', 1.1], amb: ['#7f7bff', '#d13b9c', 1.2], sol: ['#ff8fd0', .3, .3], estrelas: 1, pista: '#1a1b2c', linha: '#3df2ff', zebra: ['#ff2fa0', '#3df2ff'], muro: ['#12132b', '#3df2ff'], neon: 1, clima: 'chuva' },
 ];
+// Superfícies fotografadas que cada mundo usa além de asfalto, concreto e casca
+const FOTOS_DE = { praia: ['areia', 'grama'], canion: ['terra', 'rocha'], doce: [], gelo: ['neve', 'rocha'], apocalipse: ['terra', 'rocha'], neon: [] };
 const MEIA = 8.5, MURO = 9.7;
 
 function criarTracado(p) {
@@ -38,7 +40,19 @@ function criarTracado(p) {
   return { P, T, K, N, comp, ds, em, perto(x, z) { let m = 1e9, k = 0; for (let i = 0; i < N; i++) { const a = x - P[i].x, b = z - P[i].z, d = a * a + b * b; if (d < m) { m = d; k = i; } } return [Math.sqrt(m), k]; } };
 }
 
-function criarMapa(p) {
+// Fachada de prédio: reboco com escorridos, varandas com sombra e vidros que refletem o céu
+function fachada(est, R) {
+  const W = 256, H = 512, and = [15, 18, 12][est], col = [5, 7, 4][est], j = [];
+  for (let a = 0; a < and; a++) for (let c = 0; c < col; c++) j.push([c * W / col + 5, a * H / and + 5, W / col - 10, H / and - (est === 1 ? 7 : 12), R()]);
+  const cor = telaTextura(W, H, x => {
+    x.fillStyle = ['#d8d2c6', '#8f9aa2', '#c9b7a0'][est]; x.fillRect(0, 0, W, H); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(50,42,34,${R() * .09})`; x.fillRect(R() * W, R() * H, 2 + R() * 9, 30 + R() * 130); }
+    for (const [a, b, w, h, k] of j) { const l = x.createLinearGradient(0, b, 0, b + h); l.addColorStop(0, '#141b20'); l.addColorStop(1, k > .8 ? '#8d8a80' : k > .5 ? '#2c3a43' : '#1b262d'); x.fillStyle = l; x.fillRect(a, b, w, h); x.strokeStyle = est === 1 ? '#5c666d' : '#efece4'; x.lineWidth = 1.5; x.strokeRect(a, b, w, h); x.beginPath(); x.moveTo(a + w / 2, b); x.lineTo(a + w / 2, b + h); x.stroke();
+      if (est !== 1) { x.fillStyle = 'rgba(12,14,16,.5)'; x.fillRect(a - 3, b - 4, w + 6, 6); x.fillStyle = est ? '#a3917a' : '#efebe2'; x.fillRect(a - 3, b + h - 5, w + 6, 5); x.fillStyle = 'rgba(12,14,16,.35)'; x.fillRect(a - 3, b + h, w + 6, 3); } }
+  });
+  const orm = telaTextura(W, H, x => { x.fillStyle = 'rgb(0,225,0)'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgb(0,22,150)'; for (const [a, b, w, h] of j) x.fillRect(a, b, w, h - (est === 1 ? 0 : 5)); }); orm.colorSpace = THREE.NoColorSpace; return [cor, orm];
+}
+
+function criarMapa(p, fotoCeu) {
   const g = new THREE.Group(), t = criarTracado(p), R = sorteador(p.id.length * 977 + p.semente * 31 + p.n), anim = [];
   const vis = p.visual, lam = (o = {}, det = { tipo: vis.det, escala: vis.esc * 2, forca: vis.frc * .7 }) => pbr({ vertexColors: true, ...o }, det);
   const solido = { tipo: 'concreto', escala: .5, forca: .5 };
@@ -46,8 +60,8 @@ function criarMapa(p) {
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); g.add(m); return m; };
 
   // Céu
-  const dirSol = new THREE.Vector3(Math.cos(p.sol[2] * 6), p.sol[1], Math.sin(p.sol[2] * 6)).normalize();
-  const matCeu = materialCeu(p, dirSol, { praia: '#d8c08c', canion: '#a55a35', doce: '#f0a8c4', gelo: '#c4d8e4', apocalipse: '#3a2a22', neon: '#141230' }[p.id]);
+  const dirSol = new THREE.Vector3(Math.cos(p.sol[2] * 6), Math.tan(CEUS[p.id].alto * Math.PI / 180), Math.sin(p.sol[2] * 6)).normalize();
+  const matCeu = materialCeu(p, dirSol, fotoCeu);
 
   // Terreno: acompanha a pista de perto e ganha relevo próprio ao longe
   const relevo = (x, z) => {
@@ -63,21 +77,21 @@ function criarMapa(p) {
   };
   const TAM = 1300, NG = 200, gt = new THREE.PlaneGeometry(TAM, TAM, NG, NG).rotateX(-Math.PI / 2), pt = gt.attributes.position, ct = new Float32Array(pt.count * 3), cor = new THREE.Color(), cor2 = new THREE.Color();
   const alt = new Float32Array(pt.count), dist = new Float32Array(pt.count);
-  const paleta = { praia: ['#e9cf98', '#6fae4e', '#3f8446'], canion: ['#c8693c', '#a84a28', '#dc935a'], doce: ['#ffb3d1', '#c9f0d9', '#fff0c9'], gelo: ['#f2f8fc', '#c9dfec', '#9fc3d8'], apocalipse: ['#57473c', '#3b302a', '#6d5341'], neon: ['#15132f', '#15132f', '#1f1a45'] }[p.id];
+  const paleta = { praia: ['#dcc497', '#6f7f42', '#55682f'], canion: ['#a8623f', '#8a4a2e', '#b87a50'], doce: ['#ffb3d1', '#c9f0d9', '#fff0c9'], gelo: ['#f2f8fc', '#c9dfec', '#9fc3d8'], apocalipse: ['#57473c', '#3b302a', '#6d5341'], neon: ['#15132f', '#15132f', '#1f1a45'] }[p.id];
   for (let i = 0; i < pt.count; i++) {
     const x = pt.getX(i), z = pt.getZ(i), [d, k] = t.perto(x, z), y = lerp(t.P[k].y - .75, relevo(x, z), smooth(15, 75, d));
     pt.setY(i, y); alt[i] = y; dist[i] = d;
     const n = ruido(x / 34, z / 34);
     if (p.id === 'praia') cor.set(paleta[0]).lerp(cor2.set(n > .5 ? paleta[1] : paleta[2]), smooth(3, 5.5, y + n * 2) * smooth(11, 18, d));
-    else if (p.id === 'canion') cor.set(paleta[mod(Math.floor(y / 3 + n * 2), 3)]);
+    else if (p.id === 'canion') cor.set(paleta[0]).lerp(cor2.set(paleta[1]), smooth(.3, .7, n)).lerp(cor2.set(paleta[2]), smooth(.5, .8, ruido(x / 21 + 9, z / 21)) * .6);
     else cor.set(paleta[0]).lerp(cor2.set(paleta[1]), smooth(.35, .65, n)).lerp(cor2.set(paleta[2]), smooth(.6, .9, ruido(x / 19 + 70, z / 19)) * .6);
     cor.toArray(ct, i * 3);
   }
   gt.setAttribute('color', new THREE.BufferAttribute(ct, 3)); gt.computeVertexNormals();
-  let mt = pbr({ vertexColors: true }, { tipo: vis.chao, escala: vis.esc, forca: vis.frc });
+  let mt = pbr({ vertexColors: true }, { tipo: vis.chao, escala: vis.esc, forca: vis.frc, plano: 1, verde: p.id === 'praia' });
   if (p.neon) {
     const grade = telaTextura(128, 128, (x, w) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, w); x.strokeStyle = '#ff3fb4'; x.lineWidth = 3; x.strokeRect(0, 0, w, w); }, 1); grade.repeat.set(100, 100);
-    mt = pbr({ vertexColors: true, emissive: '#ffffff', emissiveMap: grade, emissiveIntensity: 1.5, roughness: .5 }, { tipo: 'concreto', escala: .2, forca: .5 });
+    mt = pbr({ vertexColors: true, emissive: '#ffffff', emissiveMap: grade, emissiveIntensity: 1.5, roughness: .5 }, { tipo: 'concreto', escala: .2, forca: .5, plano: 1 });
   }
   { const m = add(gt, mt); m.receiveShadow = true; m.layers.set(1); }
   const chao = (x, z) => { // altura do terreno em qualquer ponto
@@ -101,14 +115,14 @@ function criarMapa(p) {
     if (p.id === 'apocalipse') { x.strokeStyle = 'rgba(0,0,0,.55)'; for (let i = 0; i < 9; i++) { x.lineWidth = 1 + R() * 3; x.beginPath(); let a = R() * w, b = R() * h; x.moveTo(a, b); for (let k = 0; k < 7; k++) x.lineTo(a += (R() - .5) * 90, b += (R() - .3) * 50); x.stroke(); } }
     x.fillStyle = p.linha; x.globalAlpha = p.id === 'apocalipse' ? .5 : .95; x.fillRect(14, 0, 9, h); x.fillRect(w - 23, 0, 9, h); for (const c of [1 / 3, 2 / 3]) x.fillRect(c * w - 3, 0, 6, h * .38);
   }, 1);
-  fita([[-MEIA, 0, 0], [0, .03, .5], [MEIA, 0, 1]], pbr({ map: texP, roughness: p.id === 'gelo' ? .6 : .85, ...(p.neon && { emissive: '#fff', emissiveMap: texP, emissiveIntensity: .9 }) }, { tipo: 'asfalto', escala: .3, forca: .9, molhado: vis.molhado, pocas: vis.pocas }), vEx);
+  fita([[-MEIA, 0, 0], [0, .03, .5], [MEIA, 0, 1]], pbr({ map: texP, roughness: p.id === 'gelo' ? .6 : .85, ...(p.neon && { emissive: '#fff', emissiveMap: texP, emissiveIntensity: .9 }) }, { tipo: 'asfalto', escala: .19, forca: 1.1, plano: 1, molhado: vis.molhado, pocas: vis.pocas }), vEx);
   const listras = (a, b) => telaTextura(8, 64, (x) => { x.fillStyle = a; x.fillRect(0, 0, 8, 32); x.fillStyle = b; x.fillRect(0, 32, 8, 32); }, 1);
   const mz = p.neon ? basico({ map: listras(...p.zebra), color: new THREE.Color(1.6, 1.6, 1.6) }) : pbr({ map: listras(...p.zebra) });
-  const mAcost = pbr({ color: new THREE.Color(paleta[0]).multiplyScalar(.8), side: THREE.DoubleSide }, { tipo: vis.chao, escala: .4, forca: vis.frc }), v3 = t.comp / Math.round(t.comp / 4), v8 = t.comp / Math.round(t.comp / 8);
+  const mAcost = pbr({ color: new THREE.Color(paleta[0]).multiplyScalar(.8), side: THREE.DoubleSide }, { tipo: vis.chao, escala: .4, forca: vis.frc, plano: 1 }), v3 = t.comp / Math.round(t.comp / 4), v8 = t.comp / Math.round(t.comp / 8);
   fita([[-MURO - 5, -3.4, 0], [-MURO, -.02, 0], [-MEIA + .1, -.02, 1]], mAcost, 8); fita([[MEIA - .1, -.02, 0], [MURO, -.02, 1], [MURO + 5, -3.4, 0]], mAcost, 8);
   const curva = i => { for (let j = -8; j <= 8; j++) if (Math.abs(t.K[mod(i + j, t.N)]) > .0055) return true; return false; };
   fita([[-MEIA - .9, .02, 0], [-MEIA - .4, .09, .5], [-MEIA + .15, .03, 1]], mz, v3, curva); fita([[MEIA - .15, .03, 0], [MEIA + .4, .09, .5], [MEIA + .9, .02, 1]], mz, v3, curva);
-  const texM = telaTextura(64, 128, (x, w, h) => { x.fillStyle = p.muro[0]; x.fillRect(0, 0, w, h); x.fillStyle = p.muro[1]; if (p.neon) { x.fillRect(22, 0, 7, h); x.fillStyle = '#ff2fa0'; x.fillRect(42, 0, 4, h); } else x.fillRect(0, 0, w, h * .5); if (p.id === 'apocalipse') { x.fillStyle = 'rgba(20,12,8,.35)'; for (let i = 0; i < 30; i++) x.fillRect(R() * w, R() * h, R() * 20, R() * 14); } }, 1);
+  const texM = telaTextura(64, 128, (x, w, h) => { x.fillStyle = p.muro[0]; x.fillRect(0, 0, w, h); x.fillStyle = p.muro[1]; if (p.neon) { x.fillRect(22, 0, 7, h); x.fillStyle = '#ff2fa0'; x.fillRect(42, 0, 4, h); } else { x.fillRect(0, 0, w * .62, h * .5); x.fillStyle = 'rgba(30,24,18,.28)'; x.fillRect(0, 0, w, 2); x.fillRect(0, h * .5, w, 2); const s = x.createLinearGradient(0, 0, w * .62, 0); s.addColorStop(0, 'rgba(24,18,12,.45)'); s.addColorStop(.5, 'rgba(24,18,12,0)'); x.fillStyle = s; x.fillRect(0, 0, w * .62, h); } if (p.id === 'apocalipse') { x.fillStyle = 'rgba(20,12,8,.35)'; for (let i = 0; i < 30; i++) x.fillRect(R() * w, R() * h, R() * 20, R() * 14); } }, 1);
   const mm = pbr({ map: texM, side: THREE.DoubleSide, ...(p.neon && { emissive: '#fff', emissiveMap: texM, emissiveIntensity: 1.8 }) }, solido);
   fita([[-MURO, 0, 0], [-MURO, .75, .6], [-MURO - .3, .75, .8], [-MURO - .3, -.6, 1]], mm, v8).castShadow = true; fita([[MURO, 0, 0], [MURO, .75, .6], [MURO + .3, .75, .8], [MURO + .3, -.6, 1]], mm, v8).castShadow = true;
 
@@ -147,22 +161,21 @@ function criarMapa(p) {
       plantar([11, 12].map(k => Arvores.frondosa(k)), espalhar(90, 19, 130, o => o.y > 1.2 && { ...o, e: .8 + R() * .6 }, 6), Arvores.TEX.copa(['#2f6326', '#437d30', '#5b9a3c', '#7db54c']), ['#ffffff', '#e9f5d0', '#d2e6c4', '#fff0c2']);
       const gs = []; for (let i = 0; i < 8; i++) gs.push([new THREE.ConeGeometry(1.9, .8, 1, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#ffffff' : '#e5392b', [0, 2.5, 0]]); gs.push([Cil(.05, .05, 2.6), '#eee', [0, 1.3, 0]], [Cx(.7, .15, 1.9), '#23b5c9', [1.4, .35, 0]]);
       repetir(juntar(gs), lam({ side: THREE.DoubleSide }), espalhar(80, 18, 60, o => o.y > .1 && o.y < 5 && { ...o, e: 1.2 }));
-      const predio = telaTextura(64, 128, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 128); for (let j = 0; j < 12; j++) for (let i = 0; i < 5; i++) { c.fillStyle = '#6d93a8'; c.fillRect(5 + i * 12, 5 + j * 10, 7, 6); } });
-      repetir(Cx(1, 1, 1).translate(0, .5, 0), pbr({ map: predio, roughness: .6 }, solido), espalhar(70, 34, 120, o => o.y > 3.5 && { ...o, y: o.y - 3, ex: 13 + R() * 8, ez: 13 + R() * 6, ey: 18 + R() * 34, cor: ['#fff3df', '#ffd8bf', '#d9eef2', '#ffeeb8', '#f7c6b5'][R() * 5 | 0] }, 14));
+      for (const est of [0, 1, 2]) { const [cor1, orm] = fachada(est, R); repetir(Cx(1, 1, 1).translate(0, .5, 0), pbr({ map: cor1, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1 }, { ...solido, forca: .25 }), espalhar(24, 38, 130, o => o.y > 3.5 && { ...o, y: o.y - 3, ex: 15 + R() * 8, ez: 14 + R() * 7, ey: 24 + R() * 38, cor: ['#ffffff', '#f3e9da', '#dfe4e6', '#eadfce'][R() * 4 | 0] }, 15)); }
       const perfil = [[60, 0], [56, 30], [46, 75], [36, 110], [22, 135], [8, 145], [0, 146]].map(q => new THREE.Vector2(...q));
-      const morro = juntar([[new THREE.LatheGeometry(perfil, 18), '#5d7a63']]);
-      repetir(morro, lam(), [{ x: 760, z: -160, e: 1.5 }, { x: 860, z: -330, e: 1, ey: .8, ex: 1.7, ez: 1.4 }, { x: 620, z: 560, e: 1.1 }, ...anel(16, 700, 950, o => o.x < 300 && { ...o, e: 1 + R() * .9 })].map(o => ({ y: -8, ...o })));
+      const morro = (() => { const f = new THREE.LatheGeometry(new THREE.SplineCurve(perfil).getPoints(20), 40), q = f.attributes.position, c = []; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = 1 + (ruido(x / 16 + 20, z / 16 + y / 30 + 20) - .5) * .5; q.setXYZ(i, x * k, y * (.94 + ruido(x / 20 + 9, z / 20 + 9) * .12), z * k); } f.computeVertexNormals(); const n = f.attributes.normal; for (let i = 0; i < q.count; i++) { cor.set('#6b675e').lerp(cor2.set('#46562f'), smooth(.12, .4, n.getY(i) + (ruido(q.getX(i) / 9 + 9, q.getY(i) / 9 + 9) - .5) * .5)); c.push(cor.r, cor.g, cor.b); } f.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return f; })();
+      repetir(morro, pbr({ vertexColors: true }, { tipo: 'grama', escala: .03, forca: 1.2 }), [{ x: 760, z: -160, e: 1.5 }, { x: 860, z: -330, e: 1, ey: .8, ex: 1.7, ez: 1.4 }, { x: 620, z: 560, e: 1.1 }, ...anel(16, 700, 950, o => o.x < 300 && { ...o, e: 1 + R() * .9 })].map(o => ({ y: -8, ...o })));
       const barco = repetir(juntar([[Cone(1.6, 7, 4), '#ffffff', [0, 1, 0], [Math.PI / 2, 0, .78], [1, 1, .5]], [new THREE.ConeGeometry(3, 8, 3), '#f3c11b', [0, 6, 0], [0, 0, 0], [.1, 1, 1]]]), lam(), Array.from({ length: 16 }, () => ({ x: 400 + R() * 350, y: -.6, z: -500 + R() * 1000, ry: R() * 6, e: 1.6 })), 1);
       anim.push(q => { barco.position.y = Math.sin(q) * .25; });
     },
     canion() {
-      const pedra = (seed) => { const f = new THREE.CylinderGeometry(.72, 1, 1, 13, 9), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = Math.abs(y) > .49 && Math.hypot(x, z) < .01 ? 1 : 1 + (ruido(x * 2 + seed + 9, z * 2 + 7) - .5) * .5 + (Math.round((y + .5) * 9) % 3 === 0 ? .07 : -.03); q.setXYZ(i, x * k, y + .5, z * k); } const n = f.toNonIndexed(); n.computeVertexNormals(); const c = [], pn = n.attributes.position; for (let i = 0; i < pn.count; i += 3) { const y = (pn.getY(i) + pn.getY(i + 1) + pn.getY(i + 2)) / 3; cor.set(['#b4502b', '#d27a45', '#99401f', '#e39a62'][Math.floor(y * 9) % 4 || 0]); for (let k = 0; k < 3; k++) c.push(cor.r, cor.g, cor.b); } n.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return n; };
-      for (const s of [1, 5]) { repetir(pedra(s), lam(), espalhar(34, 32, 170, o => { const r = 9 + R() * 17; return { ...o, y: o.y - 3, ex: r, ez: r * (.7 + R() * .5), ey: 18 + R() * 48 }; }, 26)); repetir(pedra(s + 2), lam(), anel(16, 560, 760, o => { const r = 50 + R() * 60; return { ...o, ex: r, ez: r, ey: 90 + R() * 110 }; })); }
+      const pedra = (seed) => { const f = new THREE.CylinderGeometry(.7, 1, 1, 26, 13), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), tampa = Math.abs(y) > .49 && Math.hypot(x, z) < .01, e = smooth(-.5, -.1, y), k = tampa ? 1 : .86 + (ruido(x * 1.8 + seed + 9, z * 1.8 + 7) - .5) * .7 + (ruido(x * 6 + seed, z * 6 + y * 3 + 20) - .5) * .26 + (ruido(y * 9 + seed * 3 + 20, 4) - .5) * .16 + (1 - e) * .22; q.setXYZ(i, x * k, y + .5 + (y > .49 ? (ruido(x * 3 + seed + 5, z * 3 + 5) - .6) * .16 : 0), z * k); } f.computeVertexNormals(); const c = []; for (let i = 0; i < q.count; i++) { cor.set('#a85c3c').multiplyScalar(.85 + ruido(i * .3, seed) * .35); c.push(cor.r, cor.g, cor.b); } f.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return f; }, penhasco = () => pbr({ vertexColors: true }, { tipo: 'rocha', escala: .085, forca: 1.5, camadas: 1 });
+      for (const s of [1, 5]) { repetir(pedra(s), penhasco(), espalhar(34, 32, 170, o => { const r = 9 + R() * 17; return { ...o, y: o.y - 3, ex: r, ez: r * (.7 + R() * .5), ey: 18 + R() * 48 }; }, 26)); repetir(pedra(s + 2), penhasco(), anel(16, 560, 760, o => { const r = 50 + R() * 60; return { ...o, ex: r, ez: r, ey: 90 + R() * 110 }; })); }
       const arco = Tor(19, 4.6, 9, 22, Math.PI), q = arco.attributes.position; for (let i = 0; i < q.count; i++) { const k = 1 + (ruido(q.getX(i) / 3 + 30, q.getY(i) / 3 + q.getZ(i) / 3 + 20) - .5) * .16; q.setXYZ(i, q.getX(i) * k, q.getY(i) * k - 2, q.getZ(i) * (.8 + k * .5)); } const af = arco.toNonIndexed(); af.computeVertexNormals();
-      arcos(juntar([[af, '#bf5c33']]), lam(), [.13, .16, .47, .78]);
+      arcos(juntar([[af, '#a85c3c']]), penhasco(), [.13, .16, .47, .78]);
       plantar([1, 2, 3].map(Arvores.cacto), espalhar(150, 14, 110, o => ({ ...o, e: .8 + R() * .8 })));
       plantar([21, 22].map(k => Arvores.frondosa(k, { alto: 2.6, tam: 1.9, achata: .5, abre: .95, sobe: .25, hex: '#7a5f48' })), espalhar(70, 16, 110, o => ({ ...o, e: .75 + R() * .5 }), 5), Arvores.TEX.copa(['#6e6a2c', '#8b8338', '#a89a48', '#bfa95a'], 1), ['#ffffff', '#ffe9c0', '#e8e6c0']);
-      repetir(juntar([[new THREE.DodecahedronGeometry(1, 0), '#b9603a']]), lam(), espalhar(240, 13, 120, o => ({ ...o, ex: .6 + R() * 2.4, ey: .5 + R() * 1.6, ez: .6 + R() * 2.2 }), 2));
+      repetir(juntar([[new THREE.DodecahedronGeometry(1, 1), '#96553a']]), lam(), espalhar(240, 13, 120, o => ({ ...o, ex: .6 + R() * 2.4, ey: .5 + R() * 1.6, ez: .6 + R() * 2.2 }), 2));
     },
     doce() {
       const esp = telaTextura(128, 128, (c) => { for (let k = 0; k < 12; k++) { c.beginPath(); c.moveTo(64, 64); for (let i = 0; i <= 20; i++) { const r = i / 20 * 64, a = k * Math.PI / 6 + r / 20; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } for (let i = 20; i >= 0; i--) { const r = i / 20 * 64, a = (k + 1) * Math.PI / 6 + r / 20; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.fillStyle = k % 2 ? '#ffffff' : '#ff4f8f'; c.fill(); } });
@@ -183,8 +196,8 @@ function criarMapa(p) {
     },
     gelo() {
       plantar([1, 2, 3].map(Arvores.pinheiro), espalhar(340, 14, 150, o => ({ ...o, e: .75 + R() * .75 }), 3.5), Arvores.TEX.pinho, ['#ffffff', '#e2eef2', '#cfe3dd']);
-      const mont = (() => { const f = new THREE.ConeGeometry(1, 1, 11, 7).translate(0, .5, 0), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const k = 1 + (ruido(q.getX(i) * 4 + 20, q.getZ(i) * 4 + q.getY(i) * 6 + 20) - .5) * .5; q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k); } const n = f.toNonIndexed(); n.computeVertexNormals(); const c = [], pn = n.attributes.position; for (let i = 0; i < pn.count; i++) { cor.set(pn.getY(i) > .42 + ruido(i / 3 | 0, 3) * .15 ? '#f4fafd' : '#5d7c93'); c.push(cor.r, cor.g, cor.b); } n.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return n; })();
-      repetir(mont, lam(), anel(30, 560, 800, o => ({ ...o, y: 0, ex: 110 + R() * 90, ez: 110 + R() * 90, ey: 170 + R() * 190 })));
+      const mont = (() => { const f = new THREE.ConeGeometry(1, 1, 40, 22).translate(0, .5, 0), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), a = Math.atan2(z, x), cr = 1 - Math.abs(ruido(Math.cos(a) * 3 + 20, Math.sin(a) * 3 + y * 2 + 20) * 2 - 1), k = 1 + (cr - .5) * .55 + (ruido(x * 11 + 30, z * 11 + y * 9 + 30) - .5) * .22; q.setXYZ(i, x * k, y * (.9 + cr * .16), z * k); } f.computeVertexNormals(); const c = [], n = f.attributes.normal; for (let i = 0; i < q.count; i++) { const v = smooth(.42, .72, n.getY(i) + (ruido(q.getX(i) * 14 + 9, q.getZ(i) * 14 + 9) - .5) * .5 + q.getY(i) * .25); cor.set('#4a525a').lerp(cor2.set('#eef5fa'), v); c.push(cor.r, cor.g, cor.b); } f.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return f; })();
+      repetir(mont, pbr({ vertexColors: true }, { tipo: 'rocha', escala: .02, forca: 1.3 }), anel(30, 560, 800, o => ({ ...o, y: 0, ex: 110 + R() * 90, ez: 110 + R() * 90, ey: 170 + R() * 190 })));
       repetir(new THREE.OctahedronGeometry(1).scale(.5, 1.8, .5), pbr({ color: '#7fd6f2', emissive: '#1c86b5', emissiveIntensity: .5, shininess: 120, flatShading: true }), espalhar(130, 13, 80, o => ({ ...o, e: .8 + R() * 2.4, rx: R() * .5, rz: R() * .5 }), 3));
       const bon = juntar([[Esf(1.3), '#fff', [0, 1.1, 0]], [Esf(.95), '#fff', [0, 2.8, 0]], [Esf(.65), '#fff', [0, 4.1, 0]], [Cone(.12, .8), '#f2790f', [0, 4.1, .9], [1.57, 0, 0]], [Esf(.09), '#111', [.24, 4.3, .57]], [Esf(.09), '#111', [-.24, 4.3, .57]], [Cil(.5, .5, .7, 14), '#1a1a22', [0, 5, 0]], [Cil(.85, .85, .1, 14), '#1a1a22', [0, 4.65, 0]], [Tor(.62, .16), '#d3121b', [0, 3.55, 0], [1.57, 0, 0]]]);
       repetir(bon, lam(), espalhar(26, 13, 34, o => ({ ...o, e: 1.1 }), 3));
@@ -211,9 +224,13 @@ function criarMapa(p) {
       repetir(juntar(torre), lam(), espalhar(24, 18, 60, o => ({ ...o, rz: (R() - .5) * 1, rx: (R() - .5) * .5 }), 8));
       // Viaduto partido sobre a pista
       const via = []; for (const l of [-1, 1]) via.push([Cx(3, 13, 3), '#756a60', [l * 13.5, 5, 0]], [Cx(14, 1.6, 10), '#81756a', [l * 15, 12, 0], [0, 0, l * -.12]], [Cil(.07, .07, 4), '#4d3a30', [l * 7, 11, 2], [0, 0, 1.2 * l]], [Cil(.07, .07, 4), '#4d3a30', [l * 7, 10.6, -3], [0, 0, .9 * l]]); arcos(juntar(via), lam(), [.18, .52, .82]);
-      const fg = juntar([[Cone(1, 3.4, 7), '#ff5a1a', [0, 1.7, 0]], [Cone(.6, 2.3, 7), '#ffc04a', [.1, 1.2, .2]], [Cone(.5, 2.2, 6), '#ff7a24', [.8, 1, -.3], [0, 0, -.2]]]), pts = espalhar(64, 13, 70, o => ({ ...o, e: .9 + R() * 1.3 }), 2);
-      const fogo = repetir(fg, basico({ vertexColors: true, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, color: new THREE.Color(3.2, 2.6, 2) }), pts, 1);
-      anim.push(q => { pts.forEach((o, i) => { const e = o.e; _m.compose(new THREE.Vector3(o.x, o.y, o.z), _q.setFromEuler(_e.set(0, q * 2 + i, 0)), new THREE.Vector3(e, e * (1 + .35 * Math.sin(q * 11 + i * 3)), e)); fogo.setMatrixAt(i, _m); }); fogo.instanceMatrix.needsUpdate = true; });
+      const pts = espalhar(64, 13, 70, o => ({ ...o, e: 1 + R() * 1.4 }), 2), fg = juntar([0, 1, 2].map(i => [new THREE.PlaneGeometry(3, 4.6).translate(0, 2.1, 0), '#fff', [0, 0, 0], [0, i * 1.05, 0]])); { const pl = new THREE.PlaneGeometry(3, 4.6).toNonIndexed().attributes.uv.array; fg.setAttribute('uv', new THREE.Float32BufferAttribute([...pl, ...pl, ...pl], 2)); }
+      const mFogo = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        vertexShader: 'varying vec2 v;varying float f;void main(){v=uv;f=instanceMatrix[3].x*.7+instanceMatrix[3].z*.3;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+        fragmentShader: `varying vec2 v;varying float f;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
+          void main(){vec2 p=v;float a=n(vec2(p.x*4.+f,p.y*3.-t*2.6+f))*.6+n(vec2(p.x*9.-f,p.y*7.-t*4.4))*.4;float x=abs(p.x-.5+(a-.5)*.28*p.y)*2.;float c=1.-smoothstep(.0,.72*(1.-p.y*.85),x);c*=smoothstep(0.,.1,p.y)*smoothstep(1.,.3,p.y+a*.45);
+          gl_FragColor=vec4((vec3(1.,.2,.03)*c+vec3(1.,.55,.12)*c*c+vec3(.6,.5,.3)*pow(c,5.))*2.1,1.);}` });
+      repetir(fg, mFogo, pts, 1); anim.push(q => { mFogo.uniforms.t.value = q; });
       const fum = [], mf = new THREE.SpriteMaterial({ map: texBrilho(), color: '#1d1310', transparent: true, opacity: .55, depthWrite: false }); for (const o of pts.slice(0, 16)) for (let k = 0; k < 6; k++) { const s = new THREE.Sprite(mf); s.userData = { o, k }; g.add(s); fum.push(s); }
       anim.push(q => { for (const s of fum) { const { o, k } = s.userData, a = mod(q * .09 + k / 6, 1); s.position.set(o.x + a * 22, o.y + 3 + a * 58, o.z + a * 8); s.scale.setScalar(4 + a * 24); } });
     },
@@ -249,7 +266,7 @@ function criarMapa(p) {
 
   // Moedas em filas que serpenteiam
   const moedas = []; for (let i = 0; i < 9; i++) { const s = 40 + (i + .5) * t.comp / 9.4, d = (R() - .5) * 9, q = (R() - .5) * 7; for (let k = 0; k < 6; k++) { const m = { s: mod(s + k * 7, t.comp), d: clamp(d + q * k / 5, -6.5, 6.5), volta: 0 }; m.pos = { ...t.em(m.s, m.d) }; moedas.push(m); } }
-  const mm2 = new THREE.InstancedMesh(juntar([[Cil(.5, .5, .1, 22).rotateX(Math.PI / 2), '#ffc21a'], [Cil(.36, .36, .13, 22).rotateX(Math.PI / 2), '#ffe27a']]), pbr({ vertexColors: true, emissive: '#8a5a00', emissiveIntensity: .7, shininess: 120 }), moedas.length); mm2.frustumCulled = false; g.add(mm2);
+  const mm2 = new THREE.InstancedMesh(juntar([[Cil(.5, .5, .1, 22).rotateX(Math.PI / 2), '#f0b429'], [Cil(.36, .36, .13, 22).rotateX(Math.PI / 2), '#ffd668']]), pbr({ vertexColors: true, metalness: .9, roughness: .25, emissive: '#6a4300', emissiveIntensity: .45 }), moedas.length); mm2.frustumCulled = false; g.add(mm2);
   anim.push(q => { moedas.forEach((n, i) => { if (n.volta > q) return mm2.setMatrixAt(i, zero); const { x, y, z } = n.pos; _m.compose(new THREE.Vector3(x, y + .85, z), _q.setFromEuler(_e.set(0, q * 4 + i * .4, 0)), new THREE.Vector3(1, 1, 1)); mm2.setMatrixAt(i, _m); }); mm2.instanceMatrix.needsUpdate = true; });
   // Quem dá a largada, num pódio ao lado da pista
   const moca = criarLargadora(p.id), om = t.em(6, -(MURO + 1.35)); moca.g.position.set(om.x, om.y + .75, om.z); moca.g.rotation.y = om.rumo + Math.PI + .55; g.add(moca.g);
@@ -263,18 +280,18 @@ function criarMapa(p) {
     anim.push((tq2, dt, cam) => { for (let i = 0; i < n; i++) { q[i * 3 + 1] -= vy * dt; q[i * 3] += Math.sin(tq2 + i) * dt * 1.5; for (let k = 0; k < 3; k++) { const b = cam.getComponent(k) - C[k] / 2; q[i * 3 + k] = b + mod(q[i * 3 + k] - b, C[k]); } } f.attributes.position.needsUpdate = true; });
   }
   const dirLuz = dirSol.clone(); dirLuz.y = Math.max(dirLuz.y, .42); dirLuz.normalize();
-  const sol = new THREE.DirectionalLight(p.luz[0], p.luz[1] * 1.15), sc = sol.shadow.camera; sc.left = sc.bottom = -52; sc.right = sc.top = 52; sc.near = 20; sc.far = 420; sc.updateProjectionMatrix(); sol.shadow.bias = -.0003; sol.shadow.normalBias = .07; g.add(sol, sol.target);
+  const sol = new THREE.DirectionalLight(p.luz[0], p.luz[1] * ({ praia: 1.9, canion: 1.8, doce: 1.35, gelo: 1.3, apocalipse: 1.25 }[p.id] || 1.15)), sc = sol.shadow.camera; sc.left = sc.bottom = -52; sc.right = sc.top = 52; sc.near = 20; sc.far = 420; sc.updateProjectionMatrix(); sol.shadow.bias = -.0003; sol.shadow.normalBias = .07; g.add(sol, sol.target);
   const ex = new THREE.Vector3(0, 1, 0).cross(dirLuz).normalize(), ey = dirLuz.clone().cross(ex), pa = new THREE.Vector3();
   const seguir = (x, y, z, res) => { // a sombra acompanha o carro em passos de um texel, sem tremer
     const tx = 104 / (res || 1024); pa.set(x, y, z); const a = pa.dot(ex), b = pa.dot(ey); pa.addScaledVector(ex, Math.round(a / tx) * tx - a).addScaledVector(ey, Math.round(b / tx) * tx - b); sol.target.position.copy(pa); sol.position.copy(pa).addScaledVector(dirLuz, 220);
   };
-  g.add(new THREE.HemisphereLight(p.amb[0], p.amb[1], p.amb[2] * .4));
+  g.add(new THREE.HemisphereLight(p.amb[0], p.amb[1], p.amb[2] * .22));
 
   // Instanciamento procedural: vegetação e pedrinhas geradas em células ao redor do carro.
   // A mesma célula sempre dá o mesmo resultado, então nada precisa ficar guardado.
   const campo = (() => {
     const CEL = 18, LADO = 9, POR = 44, tufo = (n, alt2, larg, inc) => { const v = [], no = []; for (let i = 0; i < n; i++) { const a = i * 2.4, r = .12 * (i % 3), cx = Math.cos(a) * r, cz = Math.sin(a) * r, dx = Math.cos(a + 1.57) * larg, dz = Math.sin(a + 1.57) * larg, h = alt2 * (.65 + .35 * ((i * 7) % 5) / 4); v.push(cx - dx, 0, cz - dz, cx + dx, 0, cz + dz, cx + Math.cos(a) * inc, h, cz + Math.sin(a) * inc); for (let k = 0; k < 3; k++) no.push(Math.cos(a) * .3, .95, Math.sin(a) * .3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); return q; };
-    const C = { praia: [tufo(9, .62, .045, .24), ['#5f9b3c', '#7fb34d', '#4a8436'], 1, 3.6], canion: [tufo(8, .6, .03, .3), ['#c79a55', '#a8803f', '#8f8a45'], 1], doce: [tufo(7, .55, .06, .16), ['#ff9cc8', '#9fe6d0', '#ffe08a', '#c9a6ff'], 1], gelo: [tufo(7, .5, .03, .16), ['#e4f1f8', '#b9d6e4', '#8fb4a8'], 1], apocalipse: [new THREE.DodecahedronGeometry(.2, 0), ['#5e5046', '#453a33', '#77675a'], 0], neon: [new THREE.OctahedronGeometry(.16).scale(.6, 1.9, .6), ['#3df2ff', '#ff2fa0', '#a56bff'], 0] }[p.id];
+    const C = { praia: [tufo(9, .62, .045, .24), ['#66803a', '#7f9248', '#4f6a30'], 1, 3.6], canion: [tufo(8, .6, .03, .3), ['#c79a55', '#a8803f', '#8f8a45'], 1], doce: [tufo(7, .55, .06, .16), ['#ff9cc8', '#9fe6d0', '#ffe08a', '#c9a6ff'], 1], gelo: [tufo(7, .5, .03, .16), ['#e4f1f8', '#b9d6e4', '#8fb4a8'], 1], apocalipse: [new THREE.DodecahedronGeometry(.2, 0), ['#5e5046', '#453a33', '#77675a'], 0], neon: [new THREE.OctahedronGeometry(.16).scale(.6, 1.9, .6), ['#3df2ff', '#ff2fa0', '#a56bff'], 0] }[p.id];
     const mat = p.neon ? basico({ color: new THREE.Color(1.8, 1.8, 1.8) }) : pbr({ side: THREE.DoubleSide, roughness: .85 }, { vento: C[2] }), N = LADO * LADO * POR, m = new THREE.InstancedMesh(C[0], mat, N); m.setColorAt(0, cor.set('#fff')); m.frustumCulled = false; m.receiveShadow = true; m.layers.set(1); g.add(m); const dono = new Array(LADO * LADO).fill(''), nada = new THREE.Matrix4().makeScale(0, 0, 0);
     return { m, densidade: 1, atualizar(x, z) {
       m.visible = this.densidade > 0; if (!m.visible) return; m.count = LADO * LADO * Math.round(POR * this.densidade); const ci = Math.floor(x / CEL), cj = Math.floor(z / CEL), meio = LADO >> 1; let mudou = 0;

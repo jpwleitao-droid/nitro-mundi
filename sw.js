@@ -9,12 +9,16 @@ const COFRE = 'nitro-mundi', ARQUIVOS = [
   'img/c-vendaval.jpg', 'img/canion.jpg', 'img/doce.jpg', 'img/gelo.jpg', 'img/icone-180.png', 'img/icone-192.png',
   'img/icone-512.png', 'img/neon.jpg', 'img/praia.jpg',
 ];
+// Fotos pesadas: guardadas depois, uma a uma, sem atrasar a abertura. Nunca mudam; foto nova pede nome novo.
+const FOTOS = [...['apocalipse', 'canion', 'doce', 'garagem', 'gelo', 'neon', 'praia'].map(n => `img/ceu/${n}.jpg`), ...['areia', 'asfalto', 'casca', 'concreto', 'grama', 'neve', 'rocha', 'terra'].flatMap(n => [`img/tex/${n}-cor.jpg`, `img/tex/${n}-nor.jpg`])];
+const guardarFotos = async () => { const c = await caches.open(COFRE); for (const f of FOTOS) try { if (!await c.match(f)) await c.add(f); } catch {} };
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(COFRE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'no-cache' }))))); });
-addEventListener('activate', e => e.waitUntil(clients.claim()));
+addEventListener('activate', e => e.waitUntil(clients.claim().then(() => { guardarFotos(); })));
 addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/api/')) return;
   const chave = r.mode === 'navigate' ? new URL('./', location).href : r;
   e.respondWith(caches.open(COFRE).then(async c => {
+    if (/\/img\/(ceu|tex)\//.test(u.pathname)) { const g = await c.match(chave); if (g) return g; }
     try { const n = await fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }); if (n.ok) await c.put(chave, n.clone()); return n; } catch (erro) { const g = await c.match(chave); if (g) return g; throw erro; }
   }));
 });

@@ -1,0 +1,397 @@
+// Tela, garagem, controles e dinheiro.
+{
+const $ = id => document.getElementById(id), body = document.body, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const dinheiro = v => '$\u00a0' + Math.round(v).toLocaleString('pt-BR');
+const tempoTxt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0').replace('.', ',')}`;
+const CHAVE = 'nitro-mundi';
+
+// ---------- Progresso ----------
+const novo = () => ({ grana: 1000, tem: ['besouro'], carro: 'besouro', visual: {}, nivel: {}, recorde: {}, itens: [], testes: [], xp: 0, missoes: [], presente: '', mudo: false, musica: true, graf: 'auto', auto: matchMedia('(pointer:coarse)').matches, viu: false });
+let S = novo();
+const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} };
+const carregar = ext => { try { Object.assign(S, JSON.parse(localStorage.getItem(CHAVE) || 'null') || ext || {}); } catch { Object.assign(S, ext || {}); } if (!CARROS.some(c => c.id === S.carro)) S.carro = 'besouro'; };
+const visual = c => S.visual[c.id] ||= visualPadrao(c), nivel = c => S.nivel[c.id] = { motor: 0, turbo: 0, pneu: 0, nitro: 0, ima: 0, ...S.nivel[c.id] };
+const hoje = () => new Date().toLocaleDateString('sv'), xpDe = n => 150 * n * (n - 1), nivelDe = x => { let n = 1; while (x >= xpDe(n + 1)) n++; return n; };
+// Missões curtas: sempre três abertas; ao cumprir uma, entra outra
+const MISSOES = { moeda: ['Pegue {} moedas', 50, 700], fino: ['Faça {} ultrapassagens de raspão', 8, 900], nitro: ['Pegue {} nitros', 12, 600], derrapa: ['Faça {} derrapagens', 8, 800], podio: ['Chegue no pódio {} vezes', 3, 1200], vitoria: ['Vença {} corridas', 2, 1500], limpa: ['Termine {} corrida sem bater forte', 1, 800] };
+function reporMissoes() { S.missoes = S.missoes.filter(m => MISSOES[m.t]); while (S.missoes.length < 3) { const l = Object.keys(MISSOES).filter(t => !S.missoes.some(m => m.t === t)); S.missoes.push({ t: l[Math.random() * l.length | 0], n: 0 }); } }
+const missaoTxt = m => MISSOES[m.t][0].replace('{}', MISSOES[m.t][1]);
+
+// ---------- Cena ----------
+let teste = null, mapaPronto = null, R, cam, garagem, palco, carroG, corrida = null, cenaC = null, pausado = false, dprMax = Math.min(devicePixelRatio || 1, 2), escala = 1;
+const envDe = (cores, forca = 6) => { // ambiente simples para reflexos na pintura
+  const s = new THREE.Scene(), g = telaTextura(16, 128, (x) => { const l = x.createLinearGradient(0, 0, 0, 128); cores.forEach((c, i) => l.addColorStop(i / (cores.length - 1), c)); x.fillStyle = l; x.fillRect(0, 0, 16, 128); });
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.MeshBasicMaterial({ map: g, side: THREE.BackSide })));
+  const luz = (x, y, z, w, h, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  luz(0, 22, 0, 12, 40, forca); luz(-24, 12, 6, 5, 34, forca * .6); luz(24, 12, -6, 5, 34, forca * .6);
+  const pm = new THREE.PMREMGenerator(R), t = pm.fromScene(s, .02).texture; pm.dispose(); descartar(s); return t;
+};
+function montarGaragem() {
+  garagem = new THREE.Scene(); garagem.background = new THREE.Color('#1496b8'); garagem.fog = new THREE.Fog('#1496b8', 16, 34);
+  garagem.environment = envDe(['#8fb9c6', '#4b8294', '#23414c', '#0f1c22'], 3.4);
+  const chao = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), pbr({ color: '#17a3c8', roughness: .5, metalness: .1, envMapIntensity: .35 }, { tipo: 'asfalto', escala: .5, forca: .15 })); garagem.add(chao);
+  // Faixa de largada pintada no estúdio
+  const tx = telaTextura(1024, 256, (x) => { for (let i = 0; i < 32; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) { x.fillStyle = '#ffffff'; x.fillRect(i * 32, j * 32, 32, 32); } });
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(48, 12), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: .2, fog: false })); f.position.set(0, 5.2, -11); garagem.add(f);
+  palco = new THREE.Group(); garagem.add(palco);
+  const disco = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.75, .16, 72), pbr({ color: '#c3d3d9', roughness: .32 }, { molhado: .75 })); disco.position.y = .08; disco.receiveShadow = chao.receiveShadow = true; disco.layers.set(1); chao.layers.set(1); palco.add(disco);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(3.62, .035, 8, 96).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#dd2e1f' })); aro.position.y = .165; palco.add(aro);
+  const s = new THREE.DirectionalLight('#fff', 2.2); s.position.set(4, 8, 6); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); Object.assign(s.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 20 }); s.shadow.camera.updateProjectionMatrix(); s.shadow.normalBias = .03; garagem.add(s);
+}
+let idx = 0;
+const atual = () => CARROS[idx];
+function porCarro() {
+  if (carroG) { palco.remove(carroG); descartar(carroG); }
+  carroG = criarCarro(atual(), visual(atual())); carroG.position.y = .17; palco.add(carroG);
+}
+
+// ---------- Garagem ----------
+let aba = 'visual', grupo = 'pintura', filtro = 'comuns';
+const reais = v => 'R$\u00a0' + v.toFixed(2).replace('.', ',');
+const temCarro = c => c.real ? Conta.carros.includes(c.id) : S.tem.includes(c.id), temItem = (k, x, p) => !p || S.itens.includes(k + ':' + x);
+// Uma fileira de opções. lista: [valor, nome, corDeFundo?, preço?]
+const fileira = (t, k, lista, v) => `<div class="fila" data-fila="${k}" role="group" aria-label="${t}">${lista.map(([x, n, cor, p]) => { const falta = !temItem(k, x, p), preco = falta ? `<small>${dinheiro(p)}</small>` : ''; return `<button type="button" class="${cor ? 'cor' : 'txt'}" id="${k}-${cor ? n : x}" data-k="${k}" data-v="${x ?? ''}" data-nome="${cor ? t + ' ' + n : n}" data-preco="${falta ? p : 0}" ${cor ? `aria-label="${t} ${n}${falta ? ', ' + dinheiro(p) : ''}"` : ''} aria-pressed="${v === x}">${cor ? `<i style="background:${cor}"></i>` : n}${preco}</button>`; }).join('')}</div>`;
+const GRUPOS = [['pintura', 'Pintura'], ['faixa', 'Faixa'], ['asa', 'Aerofólio'], ['rodas', 'Rodas'], ['vidro', 'Vidros'], ['chama', 'Fogo do nitro'], ['neon', 'Neon']];
+const PECAS = [['motor', 'Motor', '+4% de velocidade'], ['turbo', 'Turbo', '+6% de aceleração'], ['pneu', 'Pneus', '+4% de aderência'], ['nitro', 'Nitro', 'Dura 12% mais'], ['ima', 'Ímã', 'Atrai moedas']], NMAX = 5;
+const custo = (c, k) => Math.round((400 + (c.preco || (c.real ? 24000 : 0)) * .05) * (nivel(c)[k] + 1) / 50) * 50;
+const cores = l => l.map((x, i) => [x, i + 1, x]);
+const semPreco = ([x, n, p]) => [x, n, 0, p], comCor = ([x, n, p]) => [x, n, x, p];
+function topo() { $('grana').textContent = dinheiro(S.grana); $('selo').hidden = S.presente === hoje(); }
+function desenharGaragem() {
+  const c = atual(), tem = temCarro(c), n = nivel(c), mx = c.max * (1 + .04 * n.motor), ac = c.ace * (1 + .06 * n.turbo), ad = c.ader * (1 + .04 * n.pneu), ni = c.nitro * (1 + .12 * n.nitro); topo();
+  $('cnome').textContent = c.nome; $('ctipo').textContent = c.tipo; $('volta2').hidden = tem;
+  const b = (t, x, txt) => `<div><span>${t}</span><b>${txt}</b><i><i style="width:${clamp(x * 100, 6, 100)}%"></i></i></div>`;
+  $('barras').innerHTML = b('Velocidade', (mx - 150) / 290, Math.round(mx) + ' km/h') + b('Aceleração', ac / 35, ac.toFixed(1).replace('.', ',')) + b('Aderência', (ad - 30) / 50, Math.round(ad)) + b('Nitro', ni / 2.7, (4 * ni).toFixed(1).replace('.', ',') + ' s');
+  $('b-visual').hidden = $('b-pecas').hidden = !tem; $('ant').hidden = $('prox').hidden = !tem || meus().length < 2;
+  $('acao').textContent = tem ? 'Correr' : c.real ? `Comprar por ${reais(c.real)}` : S.grana >= c.preco ? `Comprar por ${dinheiro(c.preco)}` : `Faltam ${dinheiro(c.preco - S.grana)}`; $('acao').disabled = !tem && !c.real && S.grana < c.preco;
+  $('testar').hidden = tem || !c.real; $('testar').disabled = S.testes.includes(c.id); $('testar').textContent = S.testes.includes(c.id) ? 'Teste já usado' : 'Testar grátis'; marcarMenu();
+}
+const meus = () => CARROS.filter(temCarro);
+const trocar = k => { const l = meus(), i = l.indexOf(atual()); if (i < 0 || l.length < 2) return; idx = CARROS.indexOf(l[mod(i + k, l.length)]); S.carro = atual().id; guardar(); porCarro(); desenharGaragem(); };
+$('ant').onclick = () => trocar(-1); $('prox').onclick = () => trocar(1);
+
+// ---------- Oficina: visual e peças, com o carro sempre à vista ----------
+function desenharOficina() {
+  const c = atual(), v = visual(c), n = nivel(c), rol = {}; topo(); document.querySelectorAll('[data-fila]').forEach(f => { rol[f.dataset.fila] = f.scrollLeft; });
+  $('tituloO').textContent = aba === 'visual' ? 'Visual' : 'Peças'; $('abas').hidden = aba !== 'visual';
+  $('abas').innerHTML = GRUPOS.map(([k, t]) => `<button type="button" role="tab" id="g-${k}" data-g="${k}" aria-selected="${grupo === k}">${t}</button>`).join('');
+  $('aba').innerHTML = aba !== 'visual' ? `<div class="pecas">${PECAS.map(([k, t, d]) => { const m = n[k] >= NMAX, p = custo(c, k); return `<div><h2>${t}</h2><p>${d}</p><div class="niveis" role="img" aria-label="${n[k]} de ${NMAX}">${Array.from({ length: NMAX }, (_, i) => `<i class="${i < n[k] ? 'on' : ''}"></i>`).join('')}</div><button type="button" id="p-${k}" data-peca="${k}" aria-label="Melhorar ${t}${m ? '' : ', ' + dinheiro(p)}" ${m || p > S.grana ? 'disabled' : ''}>${m ? 'Máximo' : dinheiro(p)}</button></div>`; }).join('')}</div>` : {
+    pintura: () => fileira('Cor', 'cor', cores(CORES), v.cor) + fileira('Acabamento', 'acab', ACABAMENTOS.map(semPreco), v.acab || 'brilho'),
+    faixa: () => fileira('Faixa', 'faixa', FAIXAS, v.faixa) + (v.faixa !== 'nenhuma' ? fileira('Cor da faixa', 'corFaixa', cores(['#f4f4f2', '#15171a', '#d3121b', '#f3c11b', '#23b5c9', '#f2790f']), v.corFaixa) : ''),
+    asa: () => fileira('Aerofólio', 'asa', ASAS, v.asa),
+    rodas: () => fileira('Modelo da roda', 'aro', AROS.map(semPreco), v.aro || 'padrao') + fileira('Cor da roda', 'roda', cores(CORES_RODA), v.roda),
+    vidro: () => fileira('Vidro', 'vidro', VIDROS.map(comCor), v.vidro || VIDROS[0][0]),
+    chama: () => fileira('Fogo', 'chama', CHAMAS.map(comCor), v.chama || CHAMAS[0][0]),
+    neon: () => fileira('Neon', 'neon', CORES_NEON.map((x, i) => [x, i ? i : 'desligado', x || 'linear-gradient(135deg,#fff 45%,#dd2e1f 45% 55%,#fff 55%)']), v.neon),
+  }[grupo]();
+  document.querySelectorAll('[data-fila]').forEach(f => { f.scrollLeft = rol[f.dataset.fila] || 0; }); medir(); marcarMenu();
+}
+const abrirOficina = k => { Som.ligar(); aba = k; irPara('oficina'); };
+$('b-visual').onclick = () => abrirOficina('visual'); $('b-pecas').onclick = () => abrirOficina('pecas'); $('pronto').onclick = () => irPara('garagem');
+$('abas').onclick = e => { const k = e.target.dataset.g; if (k) { grupo = k; desenharOficina(); $('g-' + k).focus({ preventScroll: true }); $('g-' + k).scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
+$('aba').onclick = e => {
+  const b = e.target.closest('button'), c = atual(); if (!b) return; Som.ligar();
+  if (b.dataset.k) {
+    const k = b.dataset.k, x = b.dataset.v || null, p = +b.dataset.preco, v = visual(c);
+    if (p) { // ainda não comprado: mostra no carro e pede confirmação
+      const antes = v[k]; v[k] = x; porCarro();
+      const volta = () => { v[k] = antes; porCarro(); desenharOficina(); };
+      return caixa(`${b.dataset.nome}, ${dinheiro(p)}`, '<p>Depois de comprado, serve em todos os seus carros.</p>', S.grana >= p ? [['Comprar', () => { S.grana -= p; S.itens.push(k + ':' + x); Som.moeda(); guardar(); desenharOficina(); }], ['Agora não', volta]] : [[`Faltam ${dinheiro(p - S.grana)}. Voltar`, volta]], 'lado');
+    }
+    v[k] = x; ['faixa', 'asa', 'acab', 'aro', 'vidro', 'chama'].includes(k) ? porCarro() : carroG.userData.pintar(v); Som.bipe(520, .06, 'triangle', .2);
+  }
+  else { const k = b.dataset.peca, p = custo(c, k); if (nivel(c)[k] >= NMAX || p > S.grana) return; S.grana -= p; nivel(c)[k]++; Som.moeda(); }
+  guardar(); desenharOficina(); $(b.id)?.focus({ preventScroll: true });
+};
+$('acao').onclick = () => {
+  Som.ligar(); const c = atual(); if (temCarro(c)) { S.carro = c.id; guardar(); return irPara('pistas'); }
+  if (c.real) return comprarReal(c);
+  if (S.grana < c.preco) return; S.grana -= c.preco; S.tem.push(c.id); S.carro = c.id; Som.vitoria(); guardar(); desenharGaragem(); aviso(`${c.nome} é seu!`);
+};
+$('testar').onclick = () => { Som.ligar(); teste = atual().id; irPara('pistas'); };
+// Compra em reais: o servidor cria a cobrança no Mercado Pago e só ele libera o carro.
+function comprarReal(c) {
+  if (!Conta.ativo) return caixa(`${c.nome}, ${reais(c.real)}`, '<p>A compra em reais ainda não está ativa aqui, e nada será cobrado. Enquanto isso, você pode testar o carro grátis em uma corrida.</p>', [['Entendi', () => {}]]);
+  if (!Conta.email) return entrar(() => temCarro(c) ? (desenharGaragem(), aviso(`${c.nome} já é seu.`)) : comprarReal(c));
+  caixa(`${c.nome}, ${reais(c.real)}`, `<p>Você vai pagar no site do Mercado Pago, com Pix, cartão ou outro meio disponível, e depois volta para cá. O carro fica na conta <b id="quem"></b>. Se você for menor de 18 anos, peça a um responsável.</p><p id="erro" role="alert"></p>`,
+    [['Ir para o pagamento', async b => { b.disabled = true; b.textContent = 'Abrindo…'; try { location.href = (await Conta.pedir('comprar', { carro: c.id })).link; } catch (e) { $('erro').textContent = e.message; b.disabled = false; b.textContent = 'Tentar de novo'; } }, 'fica'], ['Agora não', () => {}]]);
+  $('quem').textContent = Conta.email;
+}
+function entrar(depois) {
+  const enviar = rota => async b => { b.disabled = true; $('erro').textContent = ''; try { await Conta.pedir(rota, { email: $('email').value, senha: $('senha').value }); $('caixa').hidden = true; await Conta.carregar(); depois(); } catch (e) { $('erro').textContent = e.message; } b.disabled = false; };
+  caixa('Sua conta', '<p>Os carros comprados em reais ficam salvos na conta e valem em qualquer aparelho.</p><div class="campos"><label>E-mail<input id="email" type="email" autocomplete="email" maxlength="200"></label><label>Senha<input id="senha" type="password" autocomplete="current-password" maxlength="200" placeholder="8 ou mais caracteres"></label></div><p id="erro" role="alert"></p>',
+    [['Entrar', enviar('entrar'), 'fica'], ['Criar conta', enviar('criar'), 'fica'], ['Voltar', () => {}]]);
+  $('senha').onkeydown = e => { if (e.key === 'Enter') $('cb').firstChild.click(); }; $('email').focus();
+}
+const atualizarDono = () => { if (!temCarro(CARROS.find(c => c.id === S.carro))) { S.carro = 'besouro'; guardar(); } if (body.dataset.tela === 'oficina' && !temCarro(atual())) irPara('garagem'); else desenhar(); };
+const abrirConta = () => { if (!Conta.email) return entrar(atualizarDono); caixa('Sua conta', '<p id="quem"></p>', [['Fechar', () => {}], ['Sair da conta', async () => { try { await Conta.pedir('sair', {}); atualizarDono(); } catch (e) { aviso(e.message); } }]]); $('quem').textContent = Conta.email; };
+// Volta do Mercado Pago: pergunta ao servidor até o pagamento se confirmar
+async function voltaDaCompra() {
+  const pedido = new URLSearchParams(location.search).get('compra'); if (!pedido || !Conta.ativo) return;
+  history.replaceState(null, '', location.pathname);
+  if (!Conta.email) return entrar(atualizarDono);
+  aviso('Conferindo o pagamento…'); let st;
+  for (let i = 0; i < 5; i++) { try { const d = await Conta.pedir('conferir', { pedido }); st = d.compra; } catch {} if (st && !['pending', 'in_process', 'authorized'].includes(st.status)) break; await new Promise(ok => setTimeout(ok, 2500)); }
+  if (corrida || !st) return st || aviso('Não deu para conferir agora. O carro aparece assim que o pagamento for confirmado.');
+  const c = CARROS.find(x => x.id === st.carro);
+  if (st.status === 'approved') { S.carro = c.id; guardar(); idx = CARROS.indexOf(c); porCarro(); irPara('garagem'); Som.vitoria(); caixa(`${c.nome} é seu!`, '<p>Pagamento confirmado. O carro já está na sua garagem.</p>', [['Correr', () => irPara('pistas')], ['Ver o carro', () => {}]]); }
+  else if (st.status === 'pending' || st.status === 'in_process' || st.status === 'authorized') caixa('Pagamento em espera', `<p>Ainda não recebemos a confirmação. Se você pagou, ${c.nome} aparece na garagem assim que o Mercado Pago confirmar. Se desistiu, nada foi cobrado.</p>`, [['Entendi', () => {}]]);
+  else caixa('Pagamento não aprovado', '<p>O carro não foi liberado. Você pode tentar de novo com outra forma de pagamento.</p>', [['Entendi', () => {}]]);
+}
+let avisoT; const aviso = t => { $('nota').textContent = t; $('nota').classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => $('nota').classList.remove('on'), 2600); };
+
+// ---------- Loja ----------
+function desenharLoja() {
+  topo(); for (const k of ['comuns', 'exclusivos']) $('f-' + k).setAttribute('aria-pressed', filtro === k); $('dica').hidden = filtro === 'comuns'; $('dica').textContent = 'Modelos únicos, vendidos em reais. Dá para testar cada um grátis.';
+  $('carros').classList.toggle('cinco', filtro === 'exclusivos');
+  $('carros').innerHTML = CARROS.filter(c => !!c.real === (filtro === 'exclusivos')).map(c => { const tem = temCarro(c); return `<button type="button" class="${tem ? 'meu' : ''}" data-carro="${c.id}"><img src="img/c-${c.id}.jpg" alt="" loading="lazy"><b>${c.nome}</b><span>${tem ? 'Na garagem' : c.real ? reais(c.real) : dinheiro(c.preco)}</span></button>`; }).join('');
+}
+$('filtro').onclick = e => { const f = e.target.dataset.f; if (f) { filtro = f; desenharLoja(); $('vitrine').scrollTop = 0; } };
+$('carros').onclick = e => { const b = e.target.closest('[data-carro]'); if (b) { Som.ligar(); idx = CARROS.findIndex(c => c.id === b.dataset.carro); if (temCarro(atual())) { S.carro = atual().id; guardar(); } porCarro(); irPara('garagem'); } };
+$('volta2').onclick = () => irPara('vitrine');
+
+// ---------- Missões, nível e presente ----------
+function desenharMetas() {
+  topo(); reporMissoes(); const n = nivelDe(S.xp), de = xpDe(n), ate = xpDe(n + 1), v = 500 + 100 * n, ja = S.presente === hoje();
+  $('nivel').innerHTML = `<h2>Nível ${n}</h2><i class="trilha"><i style="width:${(S.xp - de) / (ate - de) * 100}%"></i></i><p>Faltam ${ate - S.xp} pontos para o nível ${n + 1}, que dá ${dinheiro((n + 1) * 300)}.</p><button type="button" id="presente" class="forte" ${ja ? 'disabled' : ''}>${ja ? 'Presente: volte amanhã' : `Pegar presente: ${dinheiro(v)}`}</button>`;
+  $('missoes').innerHTML = S.missoes.map(m => `<div><span>${missaoTxt(m)}</span><b>${dinheiro(MISSOES[m.t][2])}</b><i class="trilha"><i style="width:${m.n / MISSOES[m.t][1] * 100}%"></i></i><small>${m.n} de ${MISSOES[m.t][1]}</small></div>`).join('');
+}
+$('nivel').onclick = e => { if (e.target.id !== 'presente' || S.presente === hoje()) return; const v = 500 + 100 * nivelDe(S.xp); S.presente = hoje(); S.grana += v; Som.ligar(); Som.vitoria(); guardar(); desenharMetas(); aviso(`Você ganhou ${dinheiro(v)}`); };
+
+// ---------- Pistas ----------
+function desenharPistas() {
+  topo();
+  $('tituloP').textContent = teste ? `Teste: ${CARROS.find(c => c.id === teste).nome}` : 'Escolha a pista';
+  $('mapas').innerHTML = PISTAS.map(p => { const r = S.recorde[p.id]; return `<button type="button" data-p="${p.id}"><img src="img/${p.id}.jpg" alt=""><span><b>${p.nome}</b><em>${p.nivel}${r ? `, recorde ${tempoTxt(r)}` : ''}</em></span><strong>${dinheiro(p.premio)}</strong></button>`; }).join('');
+}
+$('mapas').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { Som.ligar(); S.viu ? comecar(b.dataset.p) : ajuda(b.dataset.p); } };
+$('volta').onclick = () => irPara('garagem');
+const desenhar = () => ({ garagem: desenharGaragem, oficina: desenharOficina, vitrine: desenharLoja, metas: desenharMetas, pistas: desenharPistas })[body.dataset.tela]?.();
+function marcarMenu() { const t = body.dataset.tela, a = t === 'vitrine' || t === 'garagem' && !temCarro(atual()) ? 'vitrine' : t === 'metas' ? 'metas' : 'garagem'; document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
+function irPara(t) { if (t !== 'pistas') teste = null; body.dataset.tela = t; desenhar(); marcarMenu(); if ($(t).classList.contains('folha')) $(t).scrollTop = 0; medir(); }
+$('menu').onclick = e => { const b = e.target.closest('[data-ir]'); if (!b) return; Som.ligar(); if (b.dataset.ir === 'garagem' && atual().id !== S.carro) { idx = CARROS.findIndex(c => c.id === S.carro); porCarro(); } irPara(b.dataset.ir); };
+
+// ---------- Janelas ----------
+function caixa(titulo, html, botoes, classe = '') {
+  $('caixa').className = 'veu ' + classe; $('caixa').style.setProperty('--g', $('gaveta').offsetHeight + 'px');
+  $('ct').textContent = titulo; $('cc').onclick = null; $('cc').innerHTML = html; $('cb').innerHTML = botoes.map(([t], i) => `<button type="button" class="${i ? '' : 'forte'}">${t}</button>`).join('');
+  [...$('cb').children].forEach((b, i) => b.onclick = () => { if (botoes[i][2] !== 'fica') $('caixa').hidden = true; botoes[i][1](b); }); $('caixa').hidden = false; $('cb').firstChild.focus({ preventScroll: true });
+}
+const nivelInicial = () => S.graf === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : S.graf;
+function aplicarNivel(n) { // liga e desliga efeitos conforme a qualidade
+  Graficos.definirNivel(n); const q = Graficos.config; dprMax = Math.min(devicePixelRatio || 1, q.dpr);
+  if (mapaPronto) { const { sol, campo, arvores } = mapaPronto.mapa; for (const a of arvores) { a.count = Math.ceil(a.total * [.5, .7, 1][Graficos.nivel]); a.layers.set(Graficos.nivel > 1 ? 0 : 1); } sol.castShadow = q.sombra > 0; if (q.sombra && sol.shadow.mapSize.x !== q.sombra) { sol.shadow.mapSize.set(q.sombra, q.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; } campo.densidade = q.campo; } medir();
+}
+// Todos os ajustes em um só lugar; abre pelo menu e pela pausa
+const AJUSTES = [['som', 'Som', () => !S.mudo, () => { S.mudo = !S.mudo; Som.ligar(); Som.mudar(S.mudo); }], ['musica', 'Música', () => S.musica, () => { S.musica = !S.musica; Som.ligar(); Som.tocar(S.musica); }], ['auto', 'Acelerar sozinho', () => S.auto, () => { S.auto = !S.auto; body.classList.toggle('auto', S.auto); }]];
+function ajustes(depois = () => {}) {
+  caixa('Ajustes', `<div class="linhas">${AJUSTES.map(([k, t, v]) => `<button type="button" role="switch" id="a-${k}" data-a="${k}" aria-checked="${v()}">${t}<i></i></button>`).join('')}<div><span id="tg">Gráficos</span><div class="chave" role="group" aria-labelledby="tg">${[['auto', 'Automático'], [0, 'Baixo'], [1, 'Médio'], [2, 'Alto']].map(([x, t]) => `<button type="button" id="q-${x}" data-q="${x}" aria-pressed="${S.graf === x}">${t}</button>`).join('')}</div></div></div>`,
+    [['Pronto', depois], ...(corrida ? [] : [['Como jogar', () => ajuda()]]), ...(Conta.ativo && !corrida ? [[Conta.email ? 'Sua conta' : 'Entrar na conta', abrirConta]] : [])]);
+  $('cc').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a) { const a = AJUSTES.find(x => x[0] === b.dataset.a); a[3](); b.setAttribute('aria-checked', a[2]()); }
+    else { S.graf = b.dataset.q === 'auto' ? 'auto' : +b.dataset.q; escala = 1; aplicarNivel(nivelInicial()); document.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (corrida) renderCorrida(0); } guardar();
+  };
+}
+$('ajustes').onclick = () => ajustes();
+function ajuda(id) {
+  const toque = matchMedia('(pointer:coarse)').matches;
+  caixa('Como jogar', `<div class="teclas">${(toque ? [['‹ ›', 'Virar'], ['Freio', 'Reduzir antes das curvas fechadas'], ['Nitro', 'Segure para disparar']] : [['← →', 'Virar'], ['↑ ↓', 'Acelerar e frear'], ['Espaço', 'Segure para usar o nitro'], ['Esc', 'Pausar']]).map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div><p>Pegue os cilindros azuis para encher o nitro. Moedas, derrapagens e ultrapassagens de raspão rendem dinheiro.</p>`,
+    id ? [['Largar', () => { S.viu = true; guardar(); comecar(id); }], ['Voltar', () => {}]] : [['Entendi', () => {}]]);
+}
+function pausar() { if (!corrida || corrida.eu.fim || pausado) return; pausado = true; Som.parar(); soltar(); menuPausa(); }
+const menuPausa = () => caixa('Pausa', '', [['Continuar', () => { pausado = false; }], ['Recomeçar', () => comecar(corrida.pista.id)], ['Ajustes', () => ajustes(menuPausa)], ['Sair da corrida', () => { encerrar(); irPara('pistas'); }]], 'pausa');
+$('pausar').onclick = pausar; document.addEventListener('visibilitychange', () => { Som.esconder(document.hidden); if (document.hidden) pausar(); });
+
+// ---------- Corrida ----------
+let fagulhas, miniBase, sacode = 0, cont = 0, gritoT = 0, rumoCam = 0, acum = 0;
+let popT; const mostrar = t => { $('pop').textContent = t; $('pop').classList.add('on'); clearTimeout(popT); popT = setTimeout(() => $('pop').classList.remove('on'), 900); };
+const gritar = (t, s = 1) => { $('grito').textContent = t; $('grito').classList.add('on'); gritoT = s; };
+const soltarMapa = () => { if (mapaPronto) { mapaPronto.ceu.soltar(); mapaPronto.mapa.sol.shadow.map?.dispose(); descartar(mapaPronto.cena); mapaPronto = null; } };
+function encerrar() {
+  if (!corrida) return; Som.parar(); const e = corrida.eu; if (!e.fim && e.bonus) { S.grana += e.bonus; guardar(); }
+  for (const k of corrida.cars) { corrida.mapa.grupo.remove(k.m); descartar(k.m); } cenaC.remove(fagulhas.obj); descartar(fagulhas.obj); corrida = cenaC = null; pausado = false; $('caixa').hidden = true; medir();
+}
+function comecar(id, carroId = teste || S.carro) {
+  encerrar(); const p = PISTAS.find(q => q.id === id), c = CARROS.find(q => q.id === carroId), novoMapa = mapaPronto?.id !== id; if (novoMapa) $('aviso').textContent = p.nome;
+  if (teste) { S.testes.push(teste); guardar(); teste = null; }
+  setTimeout(() => {
+    if (novoMapa) {
+      soltarMapa(); const cena = new THREE.Scene(), mapa = criarMapa(p); cena.fog = new THREE.Fog(p.ceu[2], ...p.neblina); const ceu = Graficos.assarCeu(mapa.matCeu); cena.background = ceu.fundo; cena.environment = ceu.luz; cena.add(mapa.grupo); mapaPronto = { id, cena, mapa, ceu }; aplicarNivel(Graficos.nivel);
+    }
+    cenaC = mapaPronto.cena; corrida = new Corrida(p, c, visual(c), nivel(c), mapaPronto.mapa); corrida.nivelAntes = nivelDe(S.xp);
+    fagulhas = criarFagulhas(); cenaC.add(fagulhas.obj); miniBase = desenharMini(); cont = 4; sacode = 0; rumoCam = corrida.eu.o.rumo; acum = 0; soltar(); $('bonus').textContent = ''; $('grito').classList.remove('on');
+    body.dataset.tela = 'corrida'; pausado = false; medir(); filmar(1); Graficos.corte(); if (novoMapa) R.compile(cenaC, cam); $('aviso').textContent = ''; ultimo = performance.now();
+  }, novoMapa ? 40 : 0);
+}
+// Partículas em um só desenho: fagulhas somam luz, fumaça e poeira cobrem o fundo
+function criarFagulhas() {
+  const n = 700, p = new Float32Array(n * 3).fill(-999), c = new Float32Array(n * 4), t = new Float32Array(n), v = Array.from({ length: n }, () => ({ t: 0 })), g = new THREE.BufferGeometry(), k = new THREE.Color(); let i = 0;
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('cor', new THREE.BufferAttribute(c, 4)); g.setAttribute('tam', new THREE.BufferAttribute(t, 1));
+  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: texBrilho() }, alt: { value: 600 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'attribute vec4 cor;attribute float tam;varying vec4 c;uniform float alt;void main(){c=cor;vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=min(tam*alt/max(-q.z,.5),alt*.5);c*=smoothstep(.6,2.5,-q.z);}',
+    fragmentShader: 'varying vec4 c;uniform sampler2D map;void main(){gl_FragColor=c*texture2D(map,gl_PointCoord).a;}' });
+  const obj = new THREE.Points(g, m); obj.frustumCulled = false; obj.renderOrder = 5;
+  const por = (x, y, z, o) => { p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; v[i] = o; i = (i + 1) % n; };
+  return { obj, m,
+    soltar(x, y, z, cor, f, vx = 0, vz = 0) { k.set(cor); por(x, y, z, { x: vx + (Math.random() - .5) * f, y: Math.random() * f * .7, z: vz + (Math.random() - .5) * f, t: 1, vida: 1.9, g: 14, r: k.r * 3.5, gr: k.g * 3.5, b: k.b * 3.5, a: 0, t0: .16, t1: .05 }); },
+    fumaca(x, y, z, cor, op, t0, t1, vx, vz) { k.set(cor); por(x, y, z, { x: vx + (Math.random() - .5) * 1.6, y: .5 + Math.random() * 1.1, z: vz + (Math.random() - .5) * 1.6, t: 1, vida: 1.1 + Math.random() * .5, g: 0, r: k.r, gr: k.g, b: k.b, a: op, t0, t1 }); },
+    confete(x, y, z, cor) { k.set(cor); por(x, y, z, { x: (Math.random() - .5) * 9, y: 5 + Math.random() * 6, z: (Math.random() - .5) * 9, t: 1, vida: .4, g: 6, r: k.r, gr: k.g, b: k.b, a: 1, t0: .2, t1: .2 }); },
+    passo(dt) { v.forEach((o, j) => { if (o.t <= 0) { if (t[j]) { t[j] = 0; c.fill(0, j * 4, j * 4 + 4); } return; } o.t -= dt * o.vida; o.y -= o.g * dt; const q = Math.exp(-dt * (o.a && o.a < 1 ? 1.6 : .2)); o.x *= q; o.z *= q; p[j * 3] += o.x * dt; p[j * 3 + 1] += o.y * dt; p[j * 3 + 2] += o.z * dt; const a = Math.max(0, o.t), e = o.a ? o.a * Math.min(1, a * 1.8) : a; c[j * 4] = o.r * e; c[j * 4 + 1] = o.gr * e; c[j * 4 + 2] = o.b * e; c[j * 4 + 3] = o.a ? e : 0; t[j] = lerp(o.t1, o.t0, a); }); for (const x of ['position', 'cor', 'tam']) g.attributes[x].needsUpdate = true; } };
+}
+const POEIRA = { praia: ['#d8cbb0', .1], canion: ['#c98a5c', .22], doce: ['#ffd3e4', .12], gelo: ['#eef6fb', .3], apocalipse: ['#6d5a4c', .22], neon: ['#8d8fd0', .16] };
+function soltarRastro(dt) { // poeira, neve ou respingo atrás de todos os carros; fumaça de pneu ao derrapar
+  const [cor, op] = POEIRA[corrida.pista.id];
+  for (const k of corrida.cars) { if (Math.abs(mod(k.p - corrida.eu.p + corrida.L / 2, corrida.L) - corrida.L / 2) > 70 || k.vel < 14) continue; const o = k.o, sx = Math.sin(o.rumo), sz = Math.cos(o.rumo), der = Math.abs(k.desliza) > .165 && k.vel > 34;
+    for (const l of [-1, 1]) { const x = o.x - sx * k.c.L * .38 + o.rx * l * k.c.W * .42, z = o.z - sz * k.c.L * .38 + o.rz * l * k.c.W * .42; if (Math.random() < dt * k.vel * .32) fagulhas.fumaca(x, o.y + .16, z, cor, op, .5, 2.4, sx * k.vel * .35, sz * k.vel * .35); if (der && Math.random() < dt * 45) fagulhas.fumaca(x, o.y + .2, z, '#d9dcdf', .3, .5, 2.8, sx * k.vel * .4, sz * k.vel * .4); if (k.usando && Math.random() < dt * 40) fagulhas.soltar(o.x - sx * k.c.L * .55 + o.rx * l * .4, o.y + .35, o.z - sz * k.c.L * .55 + o.rz * l * .4, k.v.chama || '#4fd8ff', 3, sx * k.vel * .6, sz * k.vel * .6); } }
+}
+const espelho = { ponto: new THREE.Vector3(), normal: new THREE.Vector3(0, 1, 0) }, espG = { ponto: new THREE.Vector3(0, .16, 0), normal: new THREE.Vector3(0, 1, 0) };
+function renderCorrida(dt) {
+  const k = corrida.eu, o = k.o, m = corrida.mapa, v = corrida.pista.visual, abre = corrida.tempo < 2.3, q = Graficos.config, foco = abre ? m.moca.g.position : k.m.position;
+  Graficos.u.tempo.value = corrida.tempo; const a = abre ? 0 : 24; m.seguir(foco.x + Math.sin(o.rumo) * a, foco.y, foco.z + Math.cos(o.rumo) * a, q.sombra); m.campo.atualizar(foco.x + Math.sin(o.rumo) * a, foco.z + Math.cos(o.rumo) * a);
+  for (const x of corrida.cars) { const perto = x === k || x.m.position.distanceToSquared(cam.position) < (Graficos.nivel > 1 ? 2500 : 700); for (const y of x.m.userData.miudos) y.visible = perto; }
+  espelho.ponto.set(o.x, o.y + .015, o.z); espelho.normal.set(-Math.sin(o.rumo) * Math.sin(o.rampa), Math.cos(o.rampa), -Math.cos(o.rumo) * Math.sin(o.rampa)); fagulhas.m.uniforms.alt.value = R.getDrawingBufferSize(new THREE.Vector2()).y / 2 / Math.tan(cam.fov * Math.PI / 360);
+  Graficos.desenhar(cenaC, cam, { espelho, sol: { dir: m.dirSol, cor: corrida.pista.sol[0], forca: v.raios }, cor: v.cor, carros: corrida.cars, dt, borrao: calmo || abre ? 0 : 1.1 });
+}
+const mc = $('mini').getContext('2d'), mp = (x, z) => [110 + x * .31, 110 + z * .31];
+function desenharMini() {
+  const c = document.createElement('canvas'); c.width = c.height = 220; const x = c.getContext('2d'); x.lineJoin = 'round';
+  for (const [w, s] of [[15, 'rgba(13,27,34,.75)'], [7, '#ffffff']]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); corrida.t.P.forEach(q => x.lineTo(...mp(q.x, q.z))); x.closePath(); x.stroke(); }
+  return c;
+}
+const alvoC = new THREE.Vector3();
+function filmar(dt) {
+  if (corrida.tempo < 2.3) { // abertura: quem dá a largada em primeiro plano
+    const m = corrida.mapa.moca.g, a = m.rotation.y + .25 - corrida.tempo * (calmo ? 0 : .16), abre = calmo ? 1 : smooth(.55, 2, corrida.tempo), d = lerp(1.5, 3.9, abre); cam.fov = 42; cam.updateProjectionMatrix();
+    cam.position.set(m.position.x + Math.sin(a) * d, m.position.y + lerp(1.58, 1.3, abre), m.position.z + Math.cos(a) * d); cam.lookAt(m.position.x, m.position.y + lerp(1.53, 1.36, abre), m.position.z); return;
+  }
+  const k = corrida.eu, o = k.o, giro = o.rumo - k.psi * .75; let df = giro - rumoCam; df = Math.atan2(Math.sin(df), Math.cos(df)); rumoCam += df * (1 - Math.exp(-7 * dt));
+  const fim = corrida.eu.fim, rot = fim && !calmo ? rumoCam + Math.min(2.5, corrida.tempo - corrida.larga - fim) * 1.05 : rumoCam, dist = 6.3 + (k.usando ? .7 : 0), sx = Math.sin(rot), sz = Math.cos(rot), tr = sacode * (calmo ? 0 : 1);
+  const lat = o.rx * -k.d * .06, laz = o.rz * -k.d * .06;
+  cam.position.set(o.x - sx * dist + lat + (Math.random() - .5) * tr, o.y + 2.6 - Math.sin(o.rampa) * dist * (fim ? 0 : 1) + (Math.random() - .5) * tr, o.z - sz * dist + laz);
+  alvoC.set(o.x + sx * 7, o.y + (tamanho()[1] < 520 ? -1.15 : -.35) + Math.sin(o.rampa) * 7 * (fim ? 0 : 1), o.z + sz * 7); if (fim) alvoC.set(o.x, o.y + .7, o.z); cam.lookAt(alvoC);
+  const f = 60 + (calmo ? 0 : k.vel * .13 + (k.usando ? 9 : 0)); cam.fov = lerp(cam.fov, f, 1 - Math.exp(-4 * dt)); cam.updateProjectionMatrix();
+}
+function eventos() {
+  for (const [t, a, b, c] of corrida.eventos.splice(0)) {
+    const eu = corrida.eu;
+    if (t === 'largada') { gritar('Já!', .9); Som.bipe(1040, .5, 'square', .25); }
+    else if (t === 'nitro') { Som.nitro(); for (let i = 0; i < 14; i++) fagulhas.soltar(eu.o.x, eu.o.y + 1, eu.o.z, '#36cfff', 9, Math.sin(eu.o.rumo) * eu.vel * .8, Math.cos(eu.o.rumo) * eu.vel * .8); }
+    else if (t === 'bonus') { if (a === 'moeda') Som.bipe(900 + Math.floor(eu.combo * 10) * 22, .08, 'square', .1); else { Som.moeda(); mostrar(`${a === 'fino' ? 'De raspão' : 'Derrapagem'} +${b}`); } $('bonus').classList.remove('pula'); void $('bonus').offsetWidth; $('bonus').classList.add('pula'); }
+    else if (t === 'volta') gritar(a === corrida.pista.voltas ? 'Última volta' : `Volta ${a}`, 1.4);
+    else if (t === 'muro') { const o = a.o; for (let i = 0; i < 8; i++) fagulhas.soltar(o.x + o.rx * b, o.y + .5, o.z + o.rz * b, '#ffb340', 7, Math.sin(o.rumo) * a.vel * .7, Math.cos(o.rumo) * a.vel * .7); if (a === eu) { Som.batida(c * 2.5); sacode = Math.max(sacode, Math.min(.5, c)); } }
+    else if (t === 'toque') { Som.batida(c / 14); sacode = Math.max(sacode, Math.min(.35, c / 40)); }
+    else if (t === 'fim') chegar();
+  }
+}
+function chegar() {
+  const l = corrida.lugar(), p = corrida.pista, eu = corrida.eu, premio = Math.round(p.premio * PREMIOS[l - 1] / 10) * 10, rec = !S.recorde[p.id] || eu.fim < S.recorde[p.id], dessa = corrida, q = eu.conta;
+  if (rec) S.recorde[p.id] = eu.fim;
+  reporMissoes(); const soma = { ...q, podio: l <= 3 ? 1 : 0, vitoria: l === 1 ? 1 : 0, limpa: q.batida ? 0 : 1 }; let extra = 0; const feitas = [];
+  for (const m of S.missoes) { m.n = Math.min(MISSOES[m.t][1], m.n + soma[m.t]); if (m.n >= MISSOES[m.t][1]) { feitas.push(m); extra += MISSOES[m.t][2]; } }
+  S.missoes = S.missoes.filter(m => !feitas.includes(m)); reporMissoes();
+  S.xp += [120, 90, 70, 50, 40, 30][l - 1]; const nv = nivelDe(S.xp), subiu = nv > corrida.nivelAntes ? nv * 300 : 0, total = premio + eu.bonus + extra + subiu; S.grana += total; guardar();
+  if (l <= 3) for (let i = 0; i < 120; i++) fagulhas.confete(eu.o.x + (Math.random() - .5) * 5, eu.o.y + 1, eu.o.z + (Math.random() - .5) * 5, CORES[i % 11]);
+  gritar(l === 1 ? 'Vitória!' : `${l}º lugar`, 1.6); l <= 3 ? Som.vitoria() : Som.bipe(300, .5, 'triangle', .3); soltar();
+  setTimeout(() => {
+    if (corrida !== dessa) return; Som.parar();
+    const linhas = [['Chegada', premio], ['Moedas e manobras', eu.bonus], ...feitas.map(m => ['Missão: ' + missaoTxt(m), MISSOES[m.t][2]]), ...(subiu ? [[`Subiu para o nível ${nv}`, subiu]] : [])].filter(x => x[1]), meta = CARROS.filter(c => !c.real && !temCarro(c)).sort((a, b) => a.preco - b.preco)[0], prox = PISTAS[(PISTAS.indexOf(p) + 1) % PISTAS.length], seu = temCarro(eu.c);
+    caixa(l === 1 ? 'Você venceu!' : `${l}º lugar`, `<div class="total"><span>Você ganhou</span><b id="conta">${dinheiro(total)}</b><p>Tempo ${tempoTxt(eu.fim)}${rec ? ', seu novo recorde' : ''}</p></div><ul class="soma">${linhas.map(x => `<li><span>${x[0]}</span><b>${dinheiro(x[1])}</b></li>`).join('')}</ul>${meta ? `<div class="meta"><span>${S.grana >= meta.preco ? `Já dá para comprar: ${meta.nome}` : `Faltam ${dinheiro(meta.preco - S.grana)} para ${meta.nome}`}</span><i class="trilha"><i style="width:${Math.min(100, S.grana / meta.preco * 100)}%"></i></i></div>` : ''}`,
+      [['Correr de novo', () => comecar(p.id, seu ? eu.c.id : S.carro)], [`Próxima: ${prox.nome}`, () => comecar(prox.id, S.carro)], ['Garagem', () => { encerrar(); irPara('garagem'); }]], 'larga');
+    if (!calmo) { const t0 = performance.now(), sobe = () => { const e = $('conta'); if (!e) return; const x = Math.min(1, (performance.now() - t0) / 900); e.textContent = dinheiro(total * (1 - (1 - x) ** 3)); if (x < 1) requestAnimationFrame(sobe); }; sobe(); }
+  }, 1700);
+}
+// Conta-giros: 0 a 9 mil rpm, de baixo à esquerda até a direita
+const angR = r => (118 + r * 26.5) * Math.PI / 180, noArco = (r, raio) => `${(88 + Math.cos(angR(r)) * raio).toFixed(1)} ${(84 + Math.sin(angR(r)) * raio).toFixed(1)}`;
+$('trilho').setAttribute('d', `M${noArco(0, 74)}A74 74 0 1 1 ${noArco(9, 74)}`); $('vermelho').setAttribute('d', `M${noArco(7.8, 71)}A71 71 0 0 1 ${noArco(9, 71)}`);
+$('riscos').innerHTML = Array.from({ length: 19 }, (_, i) => { const r = i / 2, a = noArco(r, i % 2 ? 70 : 67).split(' '), b = noArco(r, 74).split(' '), t = noArco(r, 57).split(' '); return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>` + (i % 2 || i === 18 ? '' : `<text x="${t[0]}" y="${+t[1] + 4}">${r}</text>`); }).join('');
+const MARCHAS = [.2, .35, .51, .68, .85, 1.16]; let giros = 1;
+function cambio(k, dt) { // marcha e rotação a partir da velocidade
+  const x = k.vel / k.max; let m = MARCHAS.findIndex(t => x < t * .97); if (m < 0) m = 5;
+  const alvo = corrida.estado === 'contagem' ? (k.gas ? 6.5 + Math.random() * .8 : 1) : clamp(x / MARCHAS[m] * 8.1, 1, 8.8); giros = lerp(giros, alvo, 1 - Math.exp(-14 * dt)); return m;
+}
+let marcha = 0; const btN = document.querySelector('.nitro'), hudAnt = {}, por = (id, t, html) => { if (hudAnt[id] !== t) { hudAnt[id] = t; html ? $(id).innerHTML = t : $(id).textContent = t; } };
+function hud(dt) {
+  const k = corrida.eu, mult = 1 + Math.floor(k.combo); por('bonus', k.bonus ? dinheiro(k.bonus) + (mult > 1 ? `<b>x${mult}</b>` : '') : '', 1); $('hud').classList.toggle('abre', corrida.tempo < 2.3); const v = Math.round(k.vel * 3.6);
+  por('kmh', String(v)); por('marcha', String(marcha + 1)); $('ponteiro').style.transform = `rotate(${208 + giros * 26.5}deg)`; const n = Math.round(k.nitro); if (hudAnt.n !== n) btN.style.setProperty('--n', (hudAnt.n = n) + '%');
+  por('lugar', `${corrida.lugar()}º<small>/6</small>`, 1); por('voltas', `Volta ${Math.min(k.volta, corrida.pista.voltas)}/${corrida.pista.voltas}`); por('relogio', tempoTxt(k.fim || Math.max(0, corrida.tempo - corrida.larga))); $('veloz').style.opacity = k.usando ? 1 : 0;
+  mc.clearRect(0, 0, 220, 220); mc.drawImage(miniBase, 0, 0); for (const q of corrida.cars) { mc.beginPath(); mc.arc(...mp(q.o.x, q.o.z), q === k ? 11 : 7, 0, 7); mc.fillStyle = q === k ? '#dd2e1f' : '#0d1b22'; mc.fill(); mc.lineWidth = 3; mc.strokeStyle = '#fff'; mc.stroke(); }
+}
+
+// ---------- Controles ----------
+const T = {}, B = {}, TECLAS = { ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir', ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'freio', KeyS: 'freio', Space: 'nitro', ShiftLeft: 'nitro', ShiftRight: 'nitro' };
+const soltar = () => { for (const k in T) T[k] = false; for (const k in B) B[k] = 0; document.querySelectorAll('.controles .on').forEach(b => b.classList.remove('on')); };
+addEventListener('keydown', e => {
+  if (body.dataset.tela !== 'corrida') { if (body.dataset.tela === 'garagem' && $('caixa').hidden) { if (e.code === 'ArrowLeft') trocar(-1); if (e.code === 'ArrowRight') trocar(1); } return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) pausado ? $('cb').firstChild.click() : pausar(); return; }
+  if (!$('caixa').hidden) return; const c = TECLAS[e.code]; if (c) { T[c] = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => { const c = TECLAS[e.code]; if (c) T[c] = false; }); addEventListener('blur', soltar);
+document.querySelectorAll('[data-c]').forEach(b => {
+  const c = b.dataset.c, off = e => { if (b.dedo !== e.pointerId) return; b.dedo = null; B[c] = 0; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.dedo = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch {} B[c] = 1; b.classList.add('on'); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off);
+}); addEventListener('contextmenu', e => e.preventDefault());
+const comando = () => { const g = k => T[k] || B[k]; return { giro: (g('dir') ? 1 : 0) - (g('esq') ? 1 : 0), gas: !g('freio') && (S.auto || g('gas')), freio: !!g('freio'), nitro: !!g('nitro') }; };
+
+// ---------- Laço ----------
+// O jogo é sempre deitado: no celular em pé a tela inteira gira; numa janela alta, vira uma faixa
+const J = $('jogo'), tamanho = () => [J.offsetWidth, J.offsetHeight]; let girada = false;
+function orientar() {
+  if (document.activeElement?.tagName === 'INPUT') return; // o teclado do celular muda a altura da janela
+  const w = innerWidth, h = innerHeight, alto = h > w; girada = alto && matchMedia('(pointer:coarse)').matches; J.classList.toggle('girado', girada);
+  J.style.width = (girada ? h : w) + 'px'; J.style.height = (girada ? w : alto ? Math.round(Math.max(w * .6, 330)) : h) + 'px'; J.style.top = (alto && !girada ? Math.max(0, (h - J.offsetHeight) / 2) : 0) + 'px'; J.style.left = (girada ? w : 0) + 'px'; medir();
+}
+const noPalco = () => ['garagem', 'oficina'].includes(body.dataset.tela);
+function medir() {
+  if (!R || !cam) return; const [w, h] = tamanho(); if (!w || !h) return; R.setPixelRatio(dprMax * escala); R.setSize(w, h, false); cam.aspect = w / h; cam.clearViewOffset();
+  if (noPalco()) { // centraliza o carro na área livre: à direita do menu e da ficha, acima dos botões ou da gaveta
+    const of = body.dataset.tela === 'oficina', e = $('menu').offsetWidth, x0 = of ? e : e + document.querySelector('.ficha').offsetWidth * .55, y1 = of ? $('gaveta').offsetTop : h - $('acao').offsetHeight * .6, fw = w - x0, tg = 2 * Math.tan(16 * Math.PI / 180);
+    cam.setViewOffset(w, h, w / 2 - (x0 + w) / 2, h / 2 - y1 / 2 - (of ? h * .035 : 0), w, h); palco.userData.dist = Math.max(5.4 * h / fw, (of ? 2.15 : 2.6) * h / y1) / tg + 2; garagem.fog.near = palco.userData.dist + 5; garagem.fog.far = palco.userData.dist + 24;
+  }
+  cam.updateProjectionMatrix();
+}
+let abriu = false, ultimo = 0, lento = 0, quadros = 0, girado = -.65;
+function quadro(q) {
+  requestAnimationFrame(quadro); const bruto = (q - ultimo) / 1000, dt = clamp(bruto, 0, .05); ultimo = q; if (document.hidden) return;
+  if (corrida) {
+    if (pausado) return;
+    // Se o aparelho não acompanha, reduz a resolução
+    if (bruto < 2) { // decide a cada 60 quadros ou 1,5 s; em aparelho muito lento cai logo de nível
+      lento += bruto; quadros++; if (quadros === 60 || (lento > 1.5 && quadros > 3)) {
+        const media = lento / quadros, auto = S.graf === 'auto' && Graficos.nivel > 0; lento = quadros = 0;
+        if (media > .026) { if (auto && (media > .05 || escala < .75)) { escala = 1; aplicarNivel(Graficos.nivel - 1); } else if (escala > .5) { escala *= .85; medir(); } }
+      }
+    }
+    acum = Math.min(acum + dt, .1); const cmd = comando(); while (acum >= 1 / 120) { corrida.passo(1 / 120, cmd); acum -= 1 / 120; }
+    const n = Math.ceil(corrida.larga - corrida.tempo); if (corrida.estado === 'contagem' && n < cont && n > 0 && n < 4) { cont = n; gritar(String(n), .8); Som.bipe(520, .18); }
+    if (gritoT > 0 && (gritoT -= dt) <= 0) $('grito').classList.remove('on');
+    eventos(); if (!corrida) return; const k = corrida.eu, der = Math.abs(k.desliza) > .19 && k.vel > 40;
+    if (Graficos.nivel || der) soltarRastro(dt);
+    marcha = cambio(k, dt); Som.motor(giros, marcha, k.vel * 3.6, k.gas, k.usando, der); sacode = Math.max(k.usando ? .035 : 0, sacode - dt * 1.2); fagulhas.passo(dt); filmar(dt); corrida.mapa.moca.animar(corrida.tempo, corrida.tempo - corrida.larga); corrida.mapa.animar(corrida.tempo, dt, cam.position); hud(dt); if (abriu !== corrida.tempo < 2.3) { abriu = corrida.tempo < 2.3; Graficos.corte(); } renderCorrida(dt);
+  } else if (noPalco() && palco) {
+    if (!calmo && !arrasta) girado += dt * .22; palco.rotation.y = girado; cam.fov = 32; const d = palco.userData.dist || 10; cam.position.set(0, d * .2 + .3, d); cam.lookAt(0, .75, 0); cam.updateProjectionMatrix(); Graficos.desenhar(garagem, cam, { espelho: espG, raioAO: .45, cor: { exp: .84, con: 1.1, sat: 1.12, brilho: .1, lim: 1.6 } });
+  }
+}
+let arrasta = null; const tela = $('tela');
+tela.onpointerdown = e => { arrasta = girada ? e.clientY : e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (arrasta !== null) { const x = girada ? e.clientY : e.clientX; girado += (x - arrasta) * .01; arrasta = x; } }; tela.onpointerup = tela.onpointercancel = () => { arrasta = null; };
+
+function iniciar(ext) {
+  carregar(ext); Som.mudo = S.mudo; Som.musica = S.musica !== false; for (const e of ['pointerup', 'keydown']) addEventListener(e, () => Som.ligar(), { once: true }); body.classList.toggle('auto', S.auto); idx = CARROS.findIndex(c => c.id === S.carro);
+  if (!window.THREE) { $('aviso').textContent = 'Não foi possível carregar o motor 3D. Verifique a internet e recarregue.'; return; }
+  try { R = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' }); } catch { $('aviso').textContent = 'Este navegador está sem WebGL, necessário para o jogo em 3D.'; return; }
+  Graficos.iniciar(R); aplicarNivel(nivelInicial()); cam = new THREE.PerspectiveCamera(60, 1, .3, 3200);
+  montarGaragem(); porCarro(); reporMissoes(); desenharGaragem(); orientar(); addEventListener('resize', orientar); $('aviso').textContent = ''; requestAnimationFrame(quadro);
+  J.addEventListener('focusout', () => setTimeout(orientar, 300)); Conta.carregar().then(() => { if (Conta.ativo) { atualizarDono(); voltaDaCompra(); } });
+}
+// Botão Voltar do Android: fecha janela, pausa a corrida ou volta uma tela. Devolve false quando não há para onde voltar.
+function voltar() {
+  if (!$('caixa').hidden) { const b = [...$('cb').children].find(x => /^(Voltar|Agora não|Fechar|Pronto|Entendi|Continuar|Garagem)$|Voltar$/.test(x.textContent)); b?.click(); return true; }
+  const t = body.dataset.tela; if (t === 'corrida') { pausar(); return true; } if ($('aviso').textContent) return true;
+  if (t === 'garagem' && temCarro(atual())) return false; if (t === 'garagem') $('volta2').click(); else if (t === 'vitrine') $('m-garagem').click(); else irPara('garagem'); return true;
+}
+window.jogo = { voltar, pausar, get R() { return R; }, renderCorrida, get S() { return S; }, get corrida() { return corrida; }, comecar, encerrar, irPara, trocar, comando, ver(id, g = -.65) { idx = CARROS.findIndex(c => c.id === id); girado = g; porCarro(); } };
+// Guarda o jogo no aparelho para abrir sem internet (site próprio; no aplicativo Android os arquivos já vão dentro)
+if (!window.claude && navigator.serviceWorker && location.host !== 'appassets.androidplatform.net') navigator.serviceWorker.register('sw.js').catch(() => {});
+const quente = window.claude?.hot; quente?.snapshot?.(() => S); quente?.ready ? quente.ready(iniciar) : iniciar(quente?.data);
+}

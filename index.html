@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nitro Mundi</title>
+<meta name="claude:search" content="Jogo de corrida arcade em 3D no navegador. A pessoa escolhe e personaliza carros inspirados em clássicos, corre contra cinco rivais em seis mapas temáticos (praia, cânion, doces, neve, apocalíptico e futurista), pega nitros e moedas, cumpre missões e ganha dinheiro para carros, peças e visual. Sempre em tela horizontal, com loja e carros exclusivos. Garagem azul com carro giratório, menu lateral, velocímetro central e botões grandes. Lembra Asphalt, Horizon Chase e Need for Speed.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="libs/fontes.css">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="img/icone-192.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nitro Mundi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1a21">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-tela="garagem">
+<div id="jogo">
+<canvas id="tela" aria-label="Cena 3D do jogo"></canvas>
+<p id="aviso" role="status">Preparando a garagem…</p>
+
+<nav id="menu" class="menu" aria-label="Menu principal">
+  <button type="button" id="m-garagem" data-ir="garagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-3l2.2-.8L7.4 8h7.8l3.3 4 2.5.9V16h-2M9.5 16h5M3 16h1.5"/><circle cx="7" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/></svg>Garagem</button>
+  <button type="button" id="loja" data-ir="vitrine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l1 11.5h-15zM9 11V7a3 3 0 0 1 6 0v4"/></svg>Loja</button>
+  <button type="button" id="m-missoes" data-ir="metas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11.5l-2.5 4.200 2.5 4.300H6"/></svg>Missões<i id="selo" hidden></i></button>
+  <button type="button" id="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8.5M18.5 7H20M4 17h1.5M11.5 17H20"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg>Ajustes</button>
+</nav>
+<output id="grana" class="menu" aria-label="Dinheiro"></output>
+
+<section id="garagem" class="menu" aria-label="Garagem">
+  <div class="ficha"><button id="volta2" class="voltar" type="button">‹ Loja</button><h1 id="cnome"></h1><p id="ctipo"></p><div id="barras"></div></div>
+  <button id="ant" class="seta" type="button" aria-label="Carro anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="prox" class="seta" type="button" aria-label="Próximo carro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div class="acoes"><button id="b-visual" type="button">Visual</button><button id="b-pecas" type="button">Peças</button><button id="testar" type="button">Testar grátis</button><button id="acao" class="forte" type="button"></button></div>
+</section>
+
+<section id="oficina" class="menu" aria-label="Oficina">
+  <div class="cab"><button id="pronto" class="voltar" type="button">‹ Garagem</button><h1 id="tituloO"></h1></div>
+  <div id="gaveta"><div id="abas" role="tablist"></div><div id="aba"></div></div>
+</section>
+
+<section id="pistas" class="menu folha" aria-label="Pistas">
+  <div class="cab"><button id="volta" class="voltar" type="button">‹ Garagem</button><h1 id="tituloP">Escolha a pista</h1></div>
+  <div id="mapas"></div>
+</section>
+
+<section id="vitrine" class="menu folha" aria-label="Loja">
+  <div class="cab"><h1>Loja</h1><div class="chave" id="filtro"><button type="button" id="f-comuns" data-f="comuns">Com moedas</button><button type="button" id="f-exclusivos" data-f="exclusivos">Exclusivos</button></div></div>
+  <p id="dica"></p>
+  <div id="carros"></div>
+</section>
+
+<section id="metas" class="menu folha" aria-label="Missões">
+  <div class="cab"><h1>Missões</h1></div>
+  <div class="duas"><div id="nivel"></div><div id="missoes"></div></div>
+</section>
+
+<div id="hud" aria-label="Painel da corrida">
+  <div class="canto"><b id="lugar"></b><span id="voltas"></span><span id="relogio"></span></div>
+  <div class="dir"><button id="pausar" type="button" aria-label="Pausar"><i></i><i></i></button><canvas id="mini" width="220" height="220"></canvas></div>
+  <span id="bonus"></span><span id="pop"></span>
+  <strong id="grito" aria-live="assertive"></strong>
+  <div id="veloz"></div>
+  <div class="controles">
+    <div class="par"><button type="button" data-c="esq" aria-label="Virar à esquerda"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><button type="button" data-c="dir" aria-label="Virar à direita"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button></div>
+    <div id="vel" role="img" aria-label="Velocímetro">
+      <svg viewBox="0 0 200 166"><path id="trilho"/><path id="vermelho"/><g id="riscos"></g>
+        <path id="ponteiro" d="M86.7 66 87.3 16h1.4L89.3 66z"/><circle id="anel" cx="88" cy="84" r="15"/>
+        <text id="marcha" x="87" y="91">1</text><text id="kmh" x="192" y="150">0</text><text id="uni" x="192" y="103">km/h</text></svg>
+    </div>
+    <div class="par"><button type="button" data-c="freio" class="freio">Freio</button><button type="button" data-c="gas" class="gas">Gás</button><button type="button" data-c="nitro" class="nitro">Nitro</button></div>
+  </div>
+</div>
+
+<div id="caixa" class="veu" hidden><div class="cartao" role="dialog" aria-modal="true" aria-labelledby="ct"><h2 id="ct"></h2><div id="cc"></div><div id="cb" class="botoes"></div></div></div>
+<p id="nota" role="status"></p>
+</div>
+
+<script src="libs/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/graficos.js"></script>
+<script src="js/carros.js"></script>
+<script src="js/carroceria.js"></script>
+<script src="js/modelos.js"></script>
+<script src="js/largada.js"></script>
+<script src="js/arvores.js"></script>
+<script src="js/pistas.js"></script>
+<script src="js/som.js"></script>
+<script src="js/conta.js"></script>
+<script src="js/corrida.js"></script>
+<script src="js/jogo.js"></script>
+</body>
+</html>

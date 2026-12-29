@@ -88,7 +88,7 @@ function criarCarro(c, v, piloto) {
   // ---- Interior visto pelos vidros
   { const zs = K.P(1).x - (c.metal ? .75 : .38), ya = piso - .04, h = teto - piso, lx = K.Wc * .23; par(k => { const e = peca(new THREE.CapsuleGeometry(.17, h * .42, 4, 12), M.couro, k * lx, ya + h * .22, zs - .2, -.18); e.scale.set(1.15, 1, .5); bola(.1, M.couro, k * lx, ya + h * .66, zs - .27, 1.15, .8, .55); });
     const zd = Math.min(c.cabine[0][0] - .3, zs + .62); cx(0, ya + .05, zd, K.Wc * .84, .1, .3, M.couro, .15); peca(new THREE.TorusGeometry(.14, .016, 8, 20), M.preto, lx, ya + h * .26, zd - .24, -.35);
-    if (piloto) { bola(.17, M.macacao, lx, ya + h * .2, zs - .08, 1.15, .95, .7); bola(.118, M.faixa, lx, ya + h * .57, zs - .07, 1, 1.05, 1.12); bola(.1, M.sulco, lx, ya + h * .58, zs - .015, .95, .5, .9); par(k => cx(lx + k * .16, ya + h * .2, zs + .12, .07, .07, .36, M.macacao, .1, -k * .25)); } }
+    if (piloto?.roupa) pilotoNoCarro(piloto, lx, ya, zs, h, peca); else if (piloto) { bola(.17, M.macacao, lx, ya + h * .2, zs - .08, 1.15, .95, .7); bola(.118, M.faixa, lx, ya + h * .57, zs - .07, 1, 1.05, 1.12); bola(.1, M.sulco, lx, ya + h * .58, zs - .015, .95, .5, .9); par(k => cx(lx + k * .16, ya + h * .2, zs + .12, .07, .07, .36, M.macacao, .1, -k * .25)); } }
 
   // ---- Frente, traseira e caráter de cada modelo
   const saida = (x, y, r = .05, m = M.cromo) => { const p = proj('tras', x, Math.max(y, c.gc + .03)), z = (p ? p.z : zB) - .01; peca(new THREE.CylinderGeometry(r, r, .2, 18, 1, true).rotateX(Math.PI / 2), m, x, y, z); peca(new THREE.TorusGeometry(r, .008, 6, 18), m, x, y, z - .1); peca(new THREE.CircleGeometry(r * .96, 16).rotateY(Math.PI), M.sulco, x, y, z - .085); };

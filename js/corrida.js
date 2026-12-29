@@ -22,7 +22,7 @@ class Corrida {
   }
   por(o, i) {
     const k = Object.assign({ p: -10 - i * 7.5, d: i % 2 ? 3.6 : -3.6, psi: 0, vel: 0, giro: 0, nitro: 35, usando: false, desliza: 0, rola: 0, volta: 1, rendeNitro: 1, i }, o);
-    k.ader *= this.pista.ader; k.m = criarCarro(k.c, k.v, 1); this.mapa.grupo.add(k.m); this.cars.push(k); return k;
+    k.ader *= this.pista.ader; k.m = criarCarro(k.c, k.v, k.v.piloto || 1); this.mapa.grupo.add(k.m); this.cars.push(k); return k;
   }
   passo(dt, cmd) {
     this.tempo += dt;

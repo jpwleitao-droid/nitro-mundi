@@ -15,7 +15,7 @@ button:disabled{cursor:default}
 .trilha{display:block;height:8px;border-radius:4px;background:#0b1a2124;overflow:hidden}.trilha i{display:block;height:100%;border-radius:4px;background:var(--chao)}
 #aviso{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--chao);color:#fff;font-size:30px;font-weight:800;z-index:20}
 #aviso:empty{display:none}
-body[data-tela=corrida] .menu,body:not([data-tela=garagem]) #garagem,body:not([data-tela=oficina]) #oficina,body:not([data-tela=pistas]) #pistas,body:not([data-tela=vitrine]) #vitrine,body:not([data-tela=metas]) #metas,body:not([data-tela=corrida]) #hud{display:none!important}
+body[data-tela=corrida] .menu,body:not([data-tela=garagem]) #garagem,body:not([data-tela=oficina]) #oficina,body:not([data-tela=pistas]) #pistas,body:not([data-tela=piloto]) #piloto,body:not([data-tela=vitrine]) #vitrine,body:not([data-tela=metas]) #metas,body:not([data-tela=corrida]) #hud{display:none!important}
 
 /* Menu lateral, igual em todas as telas */
 #menu{position:fixed;z-index:4;inset:0 auto 0 0;width:calc(var(--menu) + var(--sl));padding:calc(8px + var(--st)) 8px calc(8px + var(--sb)) calc(8px + var(--sl));background:var(--tinta);display:grid;grid-auto-rows:minmax(48px,84px);align-content:center;gap:4px}
@@ -38,8 +38,8 @@ body[data-tela=corrida] .menu,body:not([data-tela=garagem]) #garagem,body:not([d
 .cab{display:flex;align-items:center;gap:14px;min-height:44px}
 #oficina .cab{position:absolute;left:20px;top:calc(var(--b) + var(--st));color:#fff;text-shadow:0 1px 3px #04303f99}
 #gaveta{position:absolute;inset:auto 0 0;background:#fff;padding:0 var(--sr) calc(10px + var(--sb)) 0}
-#abas{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 12px;border-bottom:1px solid #cfdbe0}
-#abas button{flex:none;background:none;border-radius:0;padding:0 12px;font-size:17px;color:var(--cinza);border-bottom:4px solid #0000;border-top:4px solid #0000}#abas [aria-selected=true]{color:var(--tinta);border-bottom-color:var(--verm)}
+:is(#abas,#pabas){display:flex;overflow-x:auto;scrollbar-width:none;padding:0 12px;border-bottom:1px solid #cfdbe0}
+:is(#abas,#pabas) button{flex:none;background:none;border-radius:0;padding:0 12px;font-size:17px;color:var(--cinza);border-bottom:4px solid #0000;border-top:4px solid #0000}:is(#abas,#pabas) [aria-selected=true]{color:var(--tinta);border-bottom-color:var(--verm)}
 .fila{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 16px 0}.fila button{flex:none;min-height:44px}
 .txt{background:var(--claro);font-size:17px;padding:0 14px}.fila small{font-size:15px;font-weight:700;margin-left:8px}.txt[aria-pressed=true]{background:var(--tinta);color:#fff}
 .cor{background:none;padding:0;min-width:44px;display:flex;align-items:center;justify-content:center}.cor:has(small){background:var(--claro);padding:0 12px 0 6px}.cor i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px #0b1a2140}
@@ -49,10 +49,21 @@ body[data-tela=corrida] .menu,body:not([data-tela=garagem]) #garagem,body:not([d
 .pecas p{font-size:15px;line-height:1.2;color:var(--cinza)}.niveis{display:flex;gap:3px}.niveis i{flex:1;height:7px;border-radius:2px;background:#d3dfe4}.niveis .on{background:var(--chao)}
 .pecas button{background:var(--tinta);color:#fff;min-height:44px;padding:0 8px}.pecas button:disabled{background:var(--claro);color:var(--cinza)}
 
+/* Piloto: figura à esquerda, guarda-roupa à direita */
+#piloto{position:fixed;z-index:2;inset:0 0 0 calc(var(--menu) + var(--sl));pointer-events:none}
+#armario{position:absolute;inset:0 0 0 auto;width:min(58%,560px);background:#fff;pointer-events:auto;display:flex;flex-direction:column;padding-top:calc(var(--b) + var(--st))}
+#armario .cab{padding:0 20px;flex:none}#pabas{flex:none;padding-right:calc(12px + var(--sr))}
+#paba{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px calc(20px + var(--sr)) calc(18px + var(--sb)) 20px}
+#paba h3{font-size:16px;font-weight:700;margin:12px 0 0}#paba .fila{flex-wrap:wrap;overflow:visible;padding:8px 0 0;gap:8px}
+.itens{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:12px}.itens button{min-height:62px;padding:8px 12px;background:var(--claro);text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;font-size:18px;line-height:1.1}
+.itens b{font-weight:600}.itens span{font-size:16px;font-weight:600;color:var(--cinza)}.itens .custa{color:#7a4d00;font-weight:700}.itens .real{color:#b52012;font-weight:700}
+.itens [aria-pressed=true]{background:var(--tinta);color:#fff}.itens [aria-pressed=true] span{color:#c4d3d9}#armario button:focus-visible{outline:3px solid var(--tinta);outline-offset:-3px;box-shadow:none}
+body[data-tela=piloto] .veu.lado{pointer-events:none;place-items:stretch end}body[data-tela=piloto] .lado .cartao{pointer-events:auto;margin:0;min-height:0;width:min(calc((100cqw - var(--menu) - var(--sl))*.58),560px);grid-template-columns:1fr;align-content:center;gap:14px;padding:18px calc(20px + var(--sr)) 18px 20px}body[data-tela=piloto] .lado #cc{grid-row:auto}body[data-tela=piloto] .lado .botoes{grid-area:auto;grid-auto-flow:row}
+
 /* Telas cheias: pistas, loja, missões */
 .folha{position:fixed;z-index:1;inset:0 0 0 calc(var(--menu) + var(--sl));background:var(--chao);color:#fff;overflow-y:auto;padding:calc(var(--b) + var(--st)) calc(var(--b) + var(--sr)) calc(var(--b) + var(--sb)) 20px;display:flex;flex-direction:column;gap:12px}
 .folha .cab{flex:none;padding-right:130px}
-#jogo.girado :is(#rolo,.fila,#abas,.pecas),#jogo.girado :is(#rolo,.fila,#abas,.pecas) *{touch-action:none}
+#jogo.girado :is(#rolo,.fila,#abas,#pabas,.pecas,.folha,#paba,.veu),#jogo.girado :is(#rolo,.fila,#abas,#pabas,.pecas,.folha,#paba,.veu) *{touch-action:none}
 /* Trilha: a faixa ilustrada rola de lado e a ficha do nível fica à direita */
 #pistas{position:fixed;z-index:1;inset:0 0 0 calc(var(--menu) + var(--sl));--f:calc(264px + var(--sr));background:var(--tinta)}
 #rolo{position:absolute;inset:0 var(--f) 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior:contain}#rolo::-webkit-scrollbar{display:none}
@@ -145,12 +156,12 @@ body.auto .gas{display:none}
 /* Tela grande */
 @container (min-height:600px){
  #menu{width:calc(112px + var(--sl));grid-auto-rows:92px}#menu button{font-size:17px}#menu svg{width:34px;height:34px}#selo{right:28px}
- #garagem,#oficina,.folha{left:calc(112px + var(--sl))}.lado .cartao{margin-left:calc(112px + var(--sl))}
+ #garagem,#oficina,#piloto,.folha{left:calc(112px + var(--sl))}.lado .cartao{margin-left:calc(112px + var(--sl))}
  .ficha{left:32px;top:28px;width:270px}.ficha h1{font-size:44px}.ficha p{font-size:18px}#barras{gap:14px;margin-top:22px}#barras div{font-size:18px}#barras i{height:7px}#ant{left:330px}
  #oficina .cab{left:32px;top:28px}h1{font-size:38px}.folha{padding:28px 32px;gap:20px}#grana{top:28px;right:32px;font-size:26px;line-height:52px}
  .acoes{right:32px;bottom:32px;gap:10px}.acoes button{font-size:21px;padding:0 26px;min-height:64px}.acoes .forte{min-width:260px;font-size:27px}#prox{right:32px}
  #pistas{left:calc(112px + var(--sl));--f:360px}#pistas .cab{left:32px;top:28px}#pistas .cab h1{font-size:28px}#estrelas{font-size:18px}#faixa button{width:72px;height:72px;margin:-36px 0 0 -36px;font-size:31px}#faixa .final{width:88px;height:88px;margin:-44px 0 0 -44px}#faixa u .es{width:26px;height:26px}#faixa u{bottom:-23px}#fase{padding:0 28px 32px;gap:18px}#fase .foto{margin:0 -28px;max-height:300px}#fase h2{font-size:32px}#fase h2 small{font-size:19px}#fase dl{font-size:19px;gap:9px}#fase p{font-size:19px}
  #carros:not(.cinco){grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}#carros{gap:16px}#carros b{font-size:21px}#carros span{font-size:22px}.duas{gap:20px;max-width:1100px;flex:none}#missoes div{padding:22px;font-size:20px}#nivel{padding:26px;font-size:18px;gap:18px}
- #gaveta{padding-bottom:18px}#abas{padding:0 20px}.fila{padding:12px 32px 0}.pecas{padding:20px 20px 4px}
+ #gaveta{padding-bottom:18px}:is(#abas,#pabas){padding:0 20px}#armario .cab{padding:0 32px;min-height:64px}#paba{padding:8px 32px 28px}.itens button{min-height:84px;font-size:21px}.itens span{font-size:19px}#paba h3{font-size:20px}.fila{padding:12px 32px 0}.pecas{padding:20px 20px 4px}
 }
 @media(prefers-reduced-motion:reduce){#veloz{display:none}*{transition:none!important;animation:none!important}#bonus.pula{animation:none}}

@@ -237,7 +237,7 @@ function criarMapa(p, fotoCeu) {
       arcos(juntar(partes), pbr({ vertexColors: true, shininess: 80 }), [.1, .13, .16, .4, .43, .7, .73, .76]);
       plantar([31, 32].map(k => Arvores.frondosa(k, { hex: '#7b5048', tam: 2.8 })), espalhar(80, 18, 120, o => ({ ...o, e: .85 + R() * .6 }), 6), Arvores.TEX.copa(['#f27fae', '#ff9fc6', '#ffc0da', '#ffe3ee']), ['#ffffff', '#ffe6f2', '#ffd3e4']);
       const sorvete = juntar([[Cone(2.2, 6, 18), '#e0a458', [0, 3, 0], [Math.PI, 0, 0]], [Esf(2.4), '#ffd0e2', [0, 7, 0]], [Esf(2), '#fff3cf', [0, 9.7, 0]], [Esf(1.6), '#8a5236', [0, 12, 0]], [Esf(.5), '#e01f3d', [0, 13.8, 0]]]);
-      repetir(sorvete, pbr({ vertexColors: true, shininess: 30 }), espalhar(60, 20, 120, o => ({ ...o, e: 1 + R() * 1.6 }), 6));
+      repetir(sorvete, pbr({ vertexColors: true, shininess: 30 }), espalhar(60, 20, 120, o => { const e = 1 + R() * 1.6; return { ...o, y: o.y - 2 * e, e }; }, 6));
       const rq = [[Tor(4, 1.9, 14, 30), '#d99a54'], [Tor(4, 1.95, 14, 30), '#ff7fb2', [0, 0, .28], [0, 0, 0], [1, 1, .9]]]; for (let i = 0; i < 40; i++) { const a = R() * 6.28, r = 3 + R() * 2; rq.push([Cx(.5, .14, .14), ['#fff', '#59c8f0', '#ffe066', '#8ee06a'][i % 4], [Math.cos(a) * r, Math.sin(a) * r, 2.02], [0, 0, R() * 3]]); }
       repetir(juntar(rq), pbr({ vertexColors: true, shininess: 60 }), espalhar(42, 24, 120, o => { const e = 1.1 + R() * 1.7; return { ...o, y: o.y + 4 * e, e }; }, 12));
       repetir(new THREE.SphereGeometry(1, 16, 9, 0, 6.2832, 0, 1.6).scale(1, 1.3, 1), pbr({ shininess: 90 }), espalhar(220, 12.5, 90, o => ({ ...o, e: .7 + R() * 1.7, cor: ['#ff5f9e', '#59c8f0', '#ffd23f', '#8ee06a', '#b47bff', '#ff8a3d'][R() * 6 | 0] }), 2));
@@ -331,7 +331,7 @@ function criarMapa(p, fotoCeu) {
   }
 
   // Moedas em filas que serpenteiam
-  const moedas = criarMoedas(t, R).concat(mec ? mec.moedas : []);
+  const moedas = criarMoedas(t, R).filter(m => !itens.some(n => Math.abs(mod(n.s - m.s + t.comp / 2, t.comp) - t.comp / 2) < 3.5 && Math.abs(n.d - m.d) < 2.4)).concat(mec ? mec.moedas : []);
   const mm2 = new THREE.InstancedMesh(juntar([[Cil(.5, .5, .1, 22).rotateX(Math.PI / 2), '#f0b429'], [Cil(.36, .36, .13, 22).rotateX(Math.PI / 2), '#ffd668']]), pbr({ ...aceso('#ffa310', .72), metalness: .55, roughness: .25 }), moedas.length), clM = clarao(moedas, [1.25, .72, .1], 2.7, .9); mm2.frustumCulled = false; g.add(mm2);
   anim.push((q, dt, cam) => { moedas.forEach((n, i) => { if (n.volta > q || n.fora) { clM.por(i); return mm2.setMatrixAt(i, zero); } const { x, y, z } = noAlto(n), e = 1.12 * deLonge(n, cam); clM.por(i, n); _m.compose(new THREE.Vector3(x, y + .3 + .6 * e, z), _q.setFromEuler(_e.set(0, q * 4 + i * .4, 0)), new THREE.Vector3(e, e, e)); mm2.setMatrixAt(i, _m); }); mm2.instanceMatrix.needsUpdate = clM.m.instanceMatrix.needsUpdate = true; });
   // Quem dá a largada, num pódio ao lado da pista

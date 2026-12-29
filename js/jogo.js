@@ -6,10 +6,10 @@ const tempoTxt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '
 const CHAVE = 'nitro-mundi';
 
 // ---------- Progresso ----------
-const novo = () => ({ grana: 1000, tem: ['besouro'], carro: 'besouro', visual: {}, nivel: {}, recorde: {}, trilha: {}, itens: [], testes: [], xp: 0, missoes: [], presente: '', mudo: false, musica: true, graf: 'auto', auto: matchMedia('(pointer:coarse)').matches, viu: false });
+const novo = () => ({ grana: 1000, tem: ['besouro'], carro: 'besouro', visual: {}, nivel: {}, recorde: {}, trilha: {}, itens: [], testes: [], xp: 0, missoes: [], presente: '', piloto: pilotoPadrao(), mudo: false, musica: true, graf: 'auto', auto: matchMedia('(pointer:coarse)').matches, viu: false });
 let S = novo();
 const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} };
-const carregar = ext => { try { Object.assign(S, JSON.parse(localStorage.getItem(CHAVE) || 'null') || ext || {}); } catch { Object.assign(S, ext || {}); } if (!CARROS.some(c => c.id === S.carro)) S.carro = 'besouro'; };
+const carregar = ext => { try { Object.assign(S, JSON.parse(localStorage.getItem(CHAVE) || 'null') || ext || {}); } catch { Object.assign(S, ext || {}); } if (!CARROS.some(c => c.id === S.carro)) S.carro = 'besouro'; S.piloto = { ...pilotoPadrao(), ...S.piloto }; };
 const visual = c => S.visual[c.id] ||= visualPadrao(c), nivel = c => S.nivel[c.id] = { motor: 0, turbo: 0, pneu: 0, nitro: 0, ima: 0, ...S.nivel[c.id] };
 const hoje = () => new Date().toLocaleDateString('sv'), xpDe = n => 150 * n * (n - 1), nivelDe = x => { let n = 1; while (x >= xpDe(n + 1)) n++; return n; };
 // Missões curtas: sempre três abertas; ao cumprir uma, entra outra
@@ -18,7 +18,7 @@ function reporMissoes() { S.missoes = S.missoes.filter(m => MISSOES[m.t]); while
 const missaoTxt = m => MISSOES[m.t][0].replace('{}', MISSOES[m.t][1]);
 
 // ---------- Cena ----------
-let teste = null, mapaPronto = null, R, cam, garagem, palco, carroG, corrida = null, cenaC = null, pausado = false, dprMax = Math.min(devicePixelRatio || 1, 2);
+let teste = null, mapaPronto = null, R, cam, garagem, palco, carroG, pilotoG = null, corrida = null, cenaC = null, pausado = false, dprMax = Math.min(devicePixelRatio || 1, 2);
 const envDe = (cores, forca = 6) => { // ambiente simples para reflexos na pintura
   const s = new THREE.Scene(), g = telaTextura(16, 128, (x) => { const l = x.createLinearGradient(0, 0, 0, 128); cores.forEach((c, i) => l.addColorStop(i / (cores.length - 1), c)); x.fillStyle = l; x.fillRect(0, 0, 16, 128); });
   s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.MeshBasicMaterial({ map: g, side: THREE.BackSide })));
@@ -43,6 +43,11 @@ const atual = () => CARROS[idx];
 function porCarro() {
   if (carroG) { palco.remove(carroG); descartar(carroG); }
   carroG = criarCarro(atual(), visual(atual())); carroG.position.y = .17; palco.add(carroG);
+}
+// O piloto fica de pé ao lado do carro; na tela dele, sozinho no centro do palco
+function porPiloto() { if (pilotoG) { garagem.remove(pilotoG.g); descartar(pilotoG.g); } pilotoG = criarPiloto(vestido()); garagem.add(pilotoG.g); arrumarPalco(); }
+function arrumarPalco() {
+  if (!pilotoG) return; const so = body.dataset.tela === 'piloto'; carroG.visible = !so; pilotoG.g.visible = body.dataset.tela !== 'oficina'; pilotoG.g.position.set(so ? 0 : 2.05, .165, so ? 0 : -2.1);
 }
 
 // ---------- Garagem ----------
@@ -103,6 +108,40 @@ $('aba').onclick = e => {
   else { const k = b.dataset.peca, p = custo(c, k); if (nivel(c)[k] >= NMAX || p > S.grana) return; S.grana -= p; nivel(c)[k]++; Som.moeda(); }
   guardar(); desenharOficina(); $(b.id)?.focus({ preventScroll: true });
 };
+
+// ---------- Piloto ----------
+let grupoP = 'roupa', giroP = -.25; const camP = { d: 9, y: 1.1 };
+const GRUPOS_P = [['roupa', 'Roupas'], ['cabeca', 'Cabeça'], ['oculos', 'Óculos'], ['extra', 'Acessórios'], ['cores', 'Cores'], ['rosto', 'Rosto'], ['cabelo', 'Cabelo']], PERTO = ['cabeca', 'oculos', 'rosto', 'cabelo'];
+const peca = (k, id) => ARMARIO[k].find(x => x.id === id), temPeca = (k, x) => x.com ? temPeca('roupa', peca('roupa', x.com)) : x.real ? Conta.carros.includes('piloto_' + x.id) : !x.p || S.itens.includes(`p-${k}:${x.id}`);
+// O que o piloto veste agora: sem o que deixou de ser do jogador (estorno ou saída da conta)
+function vestido() { const v = { ...S.piloto }; for (const k in ARMARIO) { const x = peca(k, v[k]); if (!x || !temPeca(k, x)) v[k] = ARMARIO[k][0].id; } return v; }
+const precoDe = x => x.real ? reais(x.real) : dinheiro(x.p);
+function desenharPiloto() {
+  const v = vestido(), topoR = $('paba').scrollTop; topo();
+  $('pabas').innerHTML = GRUPOS_P.map(([k, t]) => `<button type="button" role="tab" id="pg-${k}" data-g="${k}" aria-selected="${grupoP === k}">${t}</button>`).join('');
+  const livre = (t, k, l) => `<h3>${t}</h3>${fileira(t, k, l, v[k])}`;
+  $('paba').innerHTML = ARMARIO[grupoP] ? `<div class="itens">${ARMARIO[grupoP].filter(x => !x.com || temPeca(grupoP, x)).map(x => { const tem = temPeca(grupoP, x), usa = v[grupoP] === x.id; return `<button type="button" id="it-${x.id}" data-item="${x.id}" aria-pressed="${usa}"><b>${x.nome}</b><span class="${tem ? '' : x.real ? 'real' : 'custa'}">${usa ? 'Usando' : tem ? 'Usar' : precoDe(x)}</span></button>`; }).join('')}</div>` : {
+    cores: () => livre('Cor principal', 'cor1', cores(CORES)) + livre('Cor dos detalhes', 'cor2', cores(CORES)),
+    rosto: () => livre('Corpo', 'corpo', CORPOS) + livre('Pele', 'pele', cores(PELES)) + livre('Olhos', 'olhos', CORES_OLHOS.map(([x, n]) => [x, n, x])) + livre('Barba', 'barba', BARBAS),
+    cabelo: () => livre('Corte', 'cabelo', CABELOS) + livre('Cor', 'corCabelo', cores(CORES_CABELO)),
+  }[grupoP](); $('paba').scrollTop = topoR; marcarMenu();
+}
+const abrirGrupoP = k => { grupoP = k; desenharPiloto(); $('paba').scrollTop = 0; };
+$('pabas').onclick = e => { const k = e.target.dataset.g; if (!k) return; Som.ligar(); abrirGrupoP(k); $('pg-' + k).focus({ preventScroll: true }); $('pg-' + k).scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+// Capacete que vem com a roupa entra e sai junto com ela
+function vestir(k, x) { S.piloto[k] = x.id; if (k === 'roupa') { const b = ARMARIO.cabeca.find(c => c.com === x.id); if (b) S.piloto.cabeca = b.id; else if (peca('cabeca', S.piloto.cabeca)?.com) S.piloto.cabeca = 'nada'; } }
+function provar(k, x) { // mostra no piloto antes de comprar
+  const antes = { ...S.piloto }, volta = () => { S.piloto = antes; porPiloto(); desenharPiloto(); }; vestir(k, x); const prova = { ...S.piloto }; if (pilotoG) { garagem.remove(pilotoG.g); descartar(pilotoG.g); } pilotoG = criarPiloto({ ...vestido(), [k]: x.id, cabeca: k === 'cabeca' ? x.id : k === 'roupa' ? prova.cabeca : vestido().cabeca }); garagem.add(pilotoG.g); arrumarPalco();
+  const brinde = k === 'roupa' && ARMARIO.cabeca.find(c => c.com === x.id), txt = `<p>${brinde ? `${brinde.nome} incluído. ` : ''}${x.real ? 'Item exclusivo, vendido em reais.' : 'Depois de comprado, é seu para sempre.'} Arraste o piloto para ver de todos os lados.</p>`;
+  if (x.real) return caixa(x.nome, txt, [[`Comprar por ${reais(x.real)}`, () => { volta(); comprarReal({ ...x, id: 'piloto_' + x.id, peca: 1 }); }], ['Agora não', volta]], 'lado');
+  caixa(x.nome, txt, S.grana >= x.p ? [[`Comprar por ${dinheiro(x.p)}`, () => { S.grana -= x.p; S.itens.push(`p-${k}:${x.id}`); Som.moeda(); guardar(); porPiloto(); desenharPiloto(); aviso(`${x.nome} é seu!`); }], ['Agora não', volta]] : [[`Faltam ${dinheiro(x.p - S.grana)}. Voltar`, volta]], 'lado');
+}
+$('paba').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; Som.ligar();
+  if (b.dataset.item) { const x = peca(grupoP, b.dataset.item); if (!temPeca(grupoP, x)) return provar(grupoP, x); vestir(grupoP, x); } else S.piloto[b.dataset.k] = b.dataset.v;
+  Som.bipe(520, .06, 'triangle', .2); guardar(); porPiloto(); desenharPiloto(); $(b.id)?.focus({ preventScroll: true });
+};
+
 $('acao').onclick = () => {
   Som.ligar(); const c = atual(); if (temCarro(c)) { S.carro = c.id; guardar(); return irPara('pistas'); }
   if (c.real) return comprarReal(c);
@@ -111,19 +150,19 @@ $('acao').onclick = () => {
 $('testar').onclick = () => { Som.ligar(); teste = atual().id; irPara('pistas'); };
 // Compra em reais: o servidor cria a cobrança no Mercado Pago e só ele libera o carro.
 function comprarReal(c) {
-  if (!Conta.ativo) return caixa(`${c.nome}, ${reais(c.real)}`, '<p>A compra em reais ainda não está ativa aqui, e nada será cobrado. Enquanto isso, você pode testar o carro grátis em uma corrida.</p>', [['Entendi', () => {}]]);
-  if (!Conta.email) return entrar(() => temCarro(c) ? (desenharGaragem(), aviso(`${c.nome} já é seu.`)) : comprarReal(c));
-  caixa(`${c.nome}, ${reais(c.real)}`, `<p>Você vai pagar no site do Mercado Pago, com Pix, cartão ou outro meio disponível, e depois volta para cá. O carro fica na conta <b id="quem"></b>. Se você for menor de 18 anos, peça a um responsável.</p><p id="erro" role="alert"></p>`,
+  if (!Conta.ativo) return caixa(`${c.nome}, ${reais(c.real)}`, `<p>A compra em reais ainda não está ativa aqui, e nada será cobrado. Enquanto isso, você pode ${c.peca ? 'provar o item no piloto quantas vezes quiser' : 'testar o carro grátis em uma corrida'}.</p>`, [['Entendi', () => {}]]);
+  if (!Conta.email) return entrar(() => Conta.carros.includes(c.id) ? (c.peca && porPiloto(), desenhar(), aviso(`${c.nome} já é seu.`)) : comprarReal(c));
+  caixa(`${c.nome}, ${reais(c.real)}`, `<p>Você vai pagar no site do Mercado Pago, com Pix, cartão ou outro meio disponível, e depois volta para cá. ${c.peca ? 'O item' : 'O carro'} fica na conta <b id="quem"></b>. Se você for menor de 18 anos, peça a um responsável.</p><p id="erro" role="alert"></p>`,
     [['Ir para o pagamento', async b => { b.disabled = true; b.textContent = 'Abrindo…'; try { location.href = (await Conta.pedir('comprar', { carro: c.id })).link; } catch (e) { $('erro').textContent = e.message; b.disabled = false; b.textContent = 'Tentar de novo'; } }, 'fica'], ['Agora não', () => {}]]);
   $('quem').textContent = Conta.email;
 }
 function entrar(depois) {
   const enviar = rota => async b => { b.disabled = true; $('erro').textContent = ''; try { await Conta.pedir(rota, { email: $('email').value, senha: $('senha').value }); $('caixa').hidden = true; await Conta.carregar(); depois(); } catch (e) { $('erro').textContent = e.message; } b.disabled = false; };
-  caixa('Sua conta', '<p>Os carros comprados em reais ficam salvos na conta e valem em qualquer aparelho.</p><div class="campos"><label>E-mail<input id="email" type="email" autocomplete="email" maxlength="200"></label><label>Senha<input id="senha" type="password" autocomplete="current-password" maxlength="200" placeholder="8 ou mais caracteres"></label></div><p id="erro" role="alert"></p>',
+  caixa('Sua conta', '<p>O que você compra em reais fica salvo na conta e vale em qualquer aparelho.</p><div class="campos"><label>E-mail<input id="email" type="email" autocomplete="email" maxlength="200"></label><label>Senha<input id="senha" type="password" autocomplete="current-password" maxlength="200" placeholder="8 ou mais caracteres"></label></div><p id="erro" role="alert"></p>',
     [['Entrar', enviar('entrar'), 'fica'], ['Criar conta', enviar('criar'), 'fica'], ['Voltar', () => {}]]);
   $('senha').onkeydown = e => { if (e.key === 'Enter') $('cb').firstChild.click(); }; $('email').focus();
 }
-const atualizarDono = () => { if (!temCarro(CARROS.find(c => c.id === S.carro))) { S.carro = 'besouro'; guardar(); } if (body.dataset.tela === 'oficina' && !temCarro(atual())) irPara('garagem'); else desenhar(); };
+const atualizarDono = () => { porPiloto(); if (!temCarro(CARROS.find(c => c.id === S.carro))) { S.carro = 'besouro'; guardar(); } if (body.dataset.tela === 'oficina' && !temCarro(atual())) irPara('garagem'); else desenhar(); };
 const abrirConta = () => { if (!Conta.email) return entrar(atualizarDono); caixa('Sua conta', '<p id="quem"></p>', [['Fechar', () => {}], ['Sair da conta', async () => { try { await Conta.pedir('sair', {}); atualizarDono(); } catch (e) { aviso(e.message); } }]]); $('quem').textContent = Conta.email; };
 // Volta do Mercado Pago: pergunta ao servidor até o pagamento se confirmar
 async function voltaDaCompra() {
@@ -132,22 +171,24 @@ async function voltaDaCompra() {
   if (!Conta.email) return entrar(atualizarDono);
   aviso('Conferindo o pagamento…'); let st;
   for (let i = 0; i < 5; i++) { try { const d = await Conta.pedir('conferir', { pedido }); st = d.compra; } catch {} if (st && !['pending', 'in_process', 'authorized'].includes(st.status)) break; await new Promise(ok => setTimeout(ok, 2500)); }
-  if (corrida || !st) return st || aviso('Não deu para conferir agora. O carro aparece assim que o pagamento for confirmado.');
-  const c = CARROS.find(x => x.id === st.carro);
+  if (corrida || !st) return st || aviso('Não deu para conferir agora. A compra aparece assim que o pagamento for confirmado.');
+  const kp = Object.keys(ARMARIO).find(k => peca(k, st.carro.replace('piloto_', ''))?.real && st.carro.startsWith('piloto_')), c = kp ? peca(kp, st.carro.slice(7)) : CARROS.find(x => x.id === st.carro);
+  if (kp && st.status === 'approved') { vestir(kp, c); guardar(); porPiloto(); grupoP = kp; irPara('piloto'); Som.vitoria(); return caixa(`${c.nome} é seu!`, '<p>Pagamento confirmado. Seu piloto já está usando.</p>', [['Ver o piloto', () => {}], ['Correr', () => irPara('pistas')]]); }
   if (st.status === 'approved') { S.carro = c.id; guardar(); idx = CARROS.indexOf(c); porCarro(); irPara('garagem'); Som.vitoria(); caixa(`${c.nome} é seu!`, '<p>Pagamento confirmado. O carro já está na sua garagem.</p>', [['Correr', () => irPara('pistas')], ['Ver o carro', () => {}]]); }
-  else if (st.status === 'pending' || st.status === 'in_process' || st.status === 'authorized') caixa('Pagamento em espera', `<p>Ainda não recebemos a confirmação. Se você pagou, ${c.nome} aparece na garagem assim que o Mercado Pago confirmar. Se desistiu, nada foi cobrado.</p>`, [['Entendi', () => {}]]);
-  else caixa('Pagamento não aprovado', '<p>O carro não foi liberado. Você pode tentar de novo com outra forma de pagamento.</p>', [['Entendi', () => {}]]);
+  else if (st.status === 'pending' || st.status === 'in_process' || st.status === 'authorized') caixa('Pagamento em espera', `<p>Ainda não recebemos a confirmação. Se você pagou, ${c.nome} aparece ${kp ? 'no guarda-roupa do piloto' : 'na garagem'} assim que o Mercado Pago confirmar. Se desistiu, nada foi cobrado.</p>`, [['Entendi', () => {}]]);
+  else caixa('Pagamento não aprovado', '<p>A compra não foi liberada. Você pode tentar de novo com outra forma de pagamento.</p>', [['Entendi', () => {}]]);
 }
 let avisoT; const aviso = t => { $('nota').textContent = t; $('nota').classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => $('nota').classList.remove('on'), 2600); };
 
 // ---------- Loja ----------
 function desenharLoja() {
-  topo(); for (const k of ['comuns', 'exclusivos']) $('f-' + k).setAttribute('aria-pressed', filtro === k); $('dica').hidden = filtro === 'comuns'; $('dica').textContent = 'Modelos únicos, vendidos em reais. Dá para testar cada um grátis.';
+  topo(); for (const k of ['comuns', 'exclusivos', 'piloto']) $('f-' + k).setAttribute('aria-pressed', filtro === k); $('dica').hidden = filtro === 'comuns'; $('dica').textContent = filtro === 'piloto' ? 'Roupas e acessórios do seu piloto. Toque para provar antes de comprar.' : 'Modelos únicos, vendidos em reais. Dá para testar cada um grátis.';
   $('carros').classList.toggle('cinco', filtro === 'exclusivos');
+  if (filtro === 'piloto') { $('carros').innerHTML = Object.keys(ARMARIO).flatMap(k => ARMARIO[k].filter(x => x.p || x.real).map(x => ({ ...x, k }))).sort((a, b) => (a.real || 0) - (b.real || 0) || a.p - b.p).map(x => { const tem = temPeca(x.k, x); return `<button type="button" class="${tem ? 'meu' : ''}" data-peca="${x.k}:${x.id}"><img src="img/p-${x.id}.jpg" alt="" loading="lazy"><b>${x.nome}</b><span>${tem ? 'No guarda-roupa' : precoDe(x)}</span></button>`; }).join(''); return; }
   $('carros').innerHTML = CARROS.filter(c => !!c.real === (filtro === 'exclusivos')).map(c => { const tem = temCarro(c); return `<button type="button" class="${tem ? 'meu' : ''}" data-carro="${c.id}"><img src="img/c-${c.id}.jpg" alt="" loading="lazy"><b>${c.nome}</b><span>${tem ? 'Na garagem' : c.real ? reais(c.real) : dinheiro(c.preco)}</span></button>`; }).join('');
 }
 $('filtro').onclick = e => { const f = e.target.dataset.f; if (f) { filtro = f; desenharLoja(); $('vitrine').scrollTop = 0; } };
-$('carros').onclick = e => { const b = e.target.closest('[data-carro]'); if (b) { Som.ligar(); idx = CARROS.findIndex(c => c.id === b.dataset.carro); if (temCarro(atual())) { S.carro = atual().id; guardar(); } porCarro(); irPara('garagem'); } };
+$('carros').onclick = e => { const q = e.target.closest('[data-peca]'); if (q) { const [k, id] = q.dataset.peca.split(':'), x = peca(k, id); Som.ligar(); irPara('piloto'); abrirGrupoP(k); $('pg-' + k).scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (!temPeca(k, x)) provar(k, x); else { vestir(k, x); guardar(); porPiloto(); desenharPiloto(); } return; } const b = e.target.closest('[data-carro]'); if (b) { Som.ligar(); idx = CARROS.findIndex(c => c.id === b.dataset.carro); if (temCarro(atual())) { S.carro = atual().id; guardar(); } porCarro(); irPara('garagem'); } };
 $('volta2').onclick = () => irPara('vitrine');
 
 // ---------- Missões, nível e presente ----------
@@ -188,9 +229,9 @@ $('faixa').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { Som
 $('rolo').onscroll = () => titularMundo();
 $('m-ant').onclick = () => irAte(PISTAS[Math.max(0, mundoNaTela() - 1)].id + '-3'); $('m-prox').onclick = () => irAte(PISTAS[Math.min(PISTAS.length - 1, mundoNaTela() + 1)].id + '-3');
 $('volta').onclick = () => irPara('garagem');
-const desenhar = () => ({ garagem: desenharGaragem, oficina: desenharOficina, vitrine: desenharLoja, metas: desenharMetas, pistas: desenharPistas })[body.dataset.tela]?.();
-function marcarMenu() { const t = body.dataset.tela, a = t === 'vitrine' || t === 'garagem' && !temCarro(atual()) ? 'vitrine' : t === 'metas' ? 'metas' : 'garagem'; document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
-function irPara(t) { if (t !== 'pistas') teste = null; body.dataset.tela = t; desenhar(); marcarMenu(); if ($(t).classList.contains('folha')) $(t).scrollTop = 0; medir(); }
+const desenhar = () => ({ garagem: desenharGaragem, oficina: desenharOficina, piloto: desenharPiloto, vitrine: desenharLoja, metas: desenharMetas, pistas: desenharPistas })[body.dataset.tela]?.();
+function marcarMenu() { const t = body.dataset.tela, a = t === 'vitrine' || t === 'garagem' && !temCarro(atual()) ? 'vitrine' : t === 'metas' || t === 'piloto' ? t : 'garagem'; document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
+function irPara(t) { if (t !== 'pistas') teste = null; body.dataset.tela = t; if (t === 'piloto') giroP = -.25; arrumarPalco(); desenhar(); marcarMenu(); if ($(t).classList.contains('folha')) $(t).scrollTop = 0; medir(); }
 $('menu').onclick = e => { const b = e.target.closest('[data-ir]'); if (!b) return; Som.ligar(); if (b.dataset.ir === 'garagem' && atual().id !== S.carro) { idx = CARROS.findIndex(c => c.id === S.carro); porCarro(); } irPara(b.dataset.ir); };
 
 // ---------- Janelas ----------
@@ -246,7 +287,7 @@ function comecar(chave, carroId = teste || S.carro) {
       if (vez !== pedido) return;
       soltarMapa(); Graficos.aliviar(lista); const cena = new THREE.Scene(), mapa = criarMapa(p, ceuF); cena.fog = new THREE.Fog(corHorizonte(p.id), ...p.neblina); const ceu = Graficos.assarCeu(mapa.matCeu); cena.environment = ceu.luz; cena.add(mapa.grupo, ceu.cupula); mapaPronto = { id, cena, mapa, ceu }; aplicarNivel(Graficos.nivel);
     }
-    cenaC = mapaPronto.cena; corrida = new Corrida(p, c, visual(c), nivel(c), mapaPronto.mapa); corrida.nivelAntes = nivelDe(S.xp); corrida.treino = treinavel(p.chave);
+    cenaC = mapaPronto.cena; corrida = new Corrida(p, c, { ...visual(c), piloto: vestido() }, nivel(c), mapaPronto.mapa); corrida.nivelAntes = nivelDe(S.xp); corrida.treino = treinavel(p.chave);
     fagulhas = criarFagulhas(); cenaC.add(fagulhas.obj); miniBase = desenharMini(); cont = 4; sacode = 0; rumoCam = corrida.eu.o.rumo; altC = 0; camF.set(0, 0, 0); acum = 0; soltar(); $('bonus').textContent = ''; $('grito').classList.remove('on');
     body.dataset.tela = 'corrida'; pausado = true; medir(); filmar(1); Graficos.corte(); if (novoMapa) { try { await Promise.race([R.compileAsync(cenaC, cam), new Promise(ok => setTimeout(ok, 12000))]); } catch {} if (vez !== pedido || !corrida) return; renderCorrida(.016); Graficos.corte(); } $('aviso').textContent = ''; pausado = document.hidden; if (pausado) menuPausa(); ultimo = performance.now(); tempos.length = 0;
   }
@@ -404,11 +445,12 @@ function orientar() {
   const [w, h] = janela(), alto = h > w; medida = w + ',' + h; for (const e of [document.documentElement, body]) e.style.height = h > innerHeight ? h + 'px' : ''; girada = alto && matchMedia('(pointer:coarse)').matches; J.classList.toggle('girado', girada);
   J.style.width = (girada ? h : w) + 'px'; J.style.height = (girada ? w : alto ? Math.round(Math.max(w * .6, 330)) : h) + 'px'; J.style.top = (alto && !girada ? Math.max(0, (h - J.offsetHeight) / 2) : 0) + 'px'; J.style.left = (girada ? w : 0) + 'px'; medir();
 }
-const noPalco = () => ['garagem', 'oficina'].includes(body.dataset.tela);
+const noPalco = () => ['garagem', 'oficina', 'piloto'].includes(body.dataset.tela);
 const esquerda = e => { let x = 0; for (; e && e !== J; e = e.offsetParent) x += e.offsetLeft; return x; };
 function medir() {
   if (!R || !cam) return; const [w, h] = tamanho(); if (!w || !h) return; R.setPixelRatio(dprMax); R.setSize(w, h, false); cam.aspect = w / h; cam.clearViewOffset();
-  if (noPalco()) { // centraliza o carro na área livre: entre as setas na garagem, à direita do menu na oficina
+  if (body.dataset.tela === 'piloto') { const x0 = $('menu').offsetWidth, x1 = $('armario').offsetLeft + $('piloto').offsetLeft; cam.setViewOffset(w, h, w / 2 - (x0 + x1) / 2, 0, w, h); garagem.fog.near = 16; garagem.fog.far = 34; } // piloto entre o menu e o guarda-roupa
+  else if (noPalco()) { // centraliza o carro na área livre: entre as setas na garagem, à direita do menu na oficina
     const of = body.dataset.tela === 'oficina', e = $('menu').offsetWidth, s1 = $('ant'), s2 = $('prox'), setas = !of && s1.offsetWidth && s2.offsetWidth, x0 = of ? e : setas ? esquerda(s1) : e + document.querySelector('.ficha').offsetWidth, x1 = setas ? esquerda(s2) + s2.offsetWidth : w, y1 = of ? $('gaveta').offsetTop : h - $('acao').offsetHeight * .6, fw = (x1 - x0) * (of ? 1 : 1.2), tg = 2 * Math.tan(16 * Math.PI / 180);
     cam.setViewOffset(w, h, w / 2 - (x0 + x1) / 2, h / 2 - y1 / 2 - (of ? h * .035 : 0), w, h); palco.userData.dist = Math.max(5.4 * h / fw, (of ? 2.15 : 2.6) * h / y1) / tg + 2; garagem.fog.near = palco.userData.dist + 5; garagem.fog.far = palco.userData.dist + 24;
   }
@@ -436,23 +478,27 @@ function quadro(q) {
     eventos(); if (!corrida) return; const k = corrida.eu, der = Math.abs(k.desliza) > .19 && k.vel > 40;
     soltarRastro(dt);
     marcha = cambio(k, dt); Som.motor(giros, marcha, k.vel * 3.6, k.gas, k.usando, der); sacode = Math.max(k.usando ? .035 : 0, sacode - dt * 1.2); fagulhas.passo(dt); filmar(dt); corrida.mapa.moca.animar(corrida.tempo, corrida.tempo - corrida.larga); corrida.mapa.animar(corrida.tempo, dt, cam.position); hud(dt); if (abriu !== corrida.tempo < 2.3) { abriu = corrida.tempo < 2.3; Graficos.corte(); } renderCorrida(dt);
+  } else if (body.dataset.tela === 'piloto' && pilotoG) {
+    const perto = PERTO.includes(grupoP), larguraP = ($('armario').offsetLeft || 300) / (tamanho()[1] || 400), tg = 2 * Math.tan(16 * Math.PI / 180), alto = perto ? .82 : Math.max(2.25, 1.25 / larguraP), a = calmo ? 1 : 1 - Math.exp(-dt * 7); camP.d = lerp(camP.d, alto / tg, a); camP.y = lerp(camP.y, perto ? 1.75 : 1.12, a);
+    pilotoG.g.rotation.y = giroP; pilotoG.animar(calmo ? 0 : q / 1000); cam.fov = 32; cam.up.set(0, 1, 0); cam.position.set(0, camP.y + camP.d * .05, camP.d); cam.lookAt(0, camP.y, 0); cam.updateProjectionMatrix(); Graficos.desenhar(garagem, cam, { espelho: espG, raioAO: .25, cor: { exp: .84, con: 1.1, sat: 1.12, brilho: .1, lim: 1.6 } });
   } else if (noPalco() && palco) {
+    pilotoG?.animar(calmo ? 0 : q / 1000); if (pilotoG) pilotoG.g.rotation.y = -.3;
     if (!calmo && !arrasta) girado += dt * .22; palco.rotation.y = girado; cam.fov = 32; const d = palco.userData.dist || 10; cam.up.set(0, 1, 0); cam.position.set(0, d * .2 + .3, d); cam.lookAt(0, .75, 0); cam.updateProjectionMatrix(); Graficos.desenhar(garagem, cam, { espelho: espG, raioAO: .45, cor: { exp: .84, con: 1.1, sat: 1.12, brilho: .1, lim: 1.6 } });
   }
 }
 let arrasta = null; const tela = $('tela');
-tela.onpointerdown = e => { arrasta = girada ? e.clientY : e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (arrasta !== null) { const x = girada ? e.clientY : e.clientX; girado += (x - arrasta) * .01; arrasta = x; } }; tela.onpointerup = tela.onpointercancel = () => { arrasta = null; };
+tela.onpointerdown = e => { arrasta = girada ? e.clientY : e.clientX; tela.setPointerCapture(e.pointerId); }; tela.onpointermove = e => { if (arrasta !== null) { const x = girada ? e.clientY : e.clientX; if (body.dataset.tela === 'piloto') giroP += (x - arrasta) * .012; else girado += (x - arrasta) * .01; arrasta = x; } }; tela.onpointerup = tela.onpointercancel = () => { arrasta = null; };
 
 // Com a tela girada o navegador não rola as fileiras de lado sozinho; aqui o dedo as leva, com embalo
-let puxa = null, embalo = 0, puxou = 0;
-J.addEventListener('pointerdown', e => { cancelAnimationFrame(embalo); const r = girada && e.pointerType !== 'mouse' && e.target.closest('#rolo,.fila,#abas,.pecas'); puxa = r ? { r, id: e.pointerId, y: e.clientY, y0: e.clientY, t: e.timeStamp, v: 0 } : null; });
+let puxa = null, embalo = 0, puxou = 0; const eixoP = (e, de) => de ? -e.clientX : e.clientY; // de = 1: lista que rola para baixo
+J.addEventListener('pointerdown', e => { cancelAnimationFrame(embalo); const r = girada && e.pointerType !== 'mouse' && (e.target.closest('#rolo,#oficina .fila,#abas,#pabas,.pecas') || e.target.closest('.folha,#paba,.veu')), de = r && r.matches('.folha,#paba,.veu') ? 1 : 0; puxa = r ? { r, de, id: e.pointerId, y: eixoP(e, de), y0: eixoP(e, de), t: e.timeStamp, v: 0 } : null; });
 addEventListener('pointermove', e => {
-  if (!puxa || e.pointerId !== puxa.id) return; if (!puxa.vai && Math.abs(e.clientY - puxa.y0) < 8) return; puxa.vai = 1;
-  const d = puxa.y - e.clientY, dt = Math.max(1, e.timeStamp - puxa.t); puxa.r.scrollLeft += d; puxa.v = lerp(puxa.v, d / dt, .5); puxa.y = e.clientY; puxa.t = e.timeStamp;
+  if (!puxa || e.pointerId !== puxa.id) return; if (!puxa.vai && Math.abs(eixoP(e, puxa.de) - puxa.y0) < 8) return; puxa.vai = 1;
+  const d = puxa.y - eixoP(e, puxa.de), dt = Math.max(1, e.timeStamp - puxa.t); puxa.r[puxa.de ? 'scrollTop' : 'scrollLeft'] += d; puxa.v = lerp(puxa.v, d / dt, .5); puxa.y = eixoP(e, puxa.de); puxa.t = e.timeStamp;
 });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => {
-  if (!puxa || e.pointerId !== puxa.id) return; const { r, vai } = puxa; let v = e.timeStamp - puxa.t > 90 ? 0 : puxa.v, x = r.scrollLeft, a = performance.now(); puxa = null; if (!vai) return; puxou = e.timeStamp;
-  const solta = q => { const dt = Math.min(40, q - a); a = q; x += v * dt; r.scrollLeft = x; v *= Math.exp(-dt / 320); if (Math.abs(v) > .02) embalo = requestAnimationFrame(solta); }; if (!calmo) embalo = requestAnimationFrame(solta);
+  if (!puxa || e.pointerId !== puxa.id) return; const { r, vai, de } = puxa, onde = de ? 'scrollTop' : 'scrollLeft'; let v = e.timeStamp - puxa.t > 90 ? 0 : puxa.v, x = r[onde], a = performance.now(); puxa = null; if (!vai) return; puxou = e.timeStamp;
+  const solta = q => { const dt = Math.min(40, q - a); a = q; x += v * dt; r[onde] = x; v *= Math.exp(-dt / 320); if (Math.abs(v) > .02) embalo = requestAnimationFrame(solta); }; if (!calmo) embalo = requestAnimationFrame(solta);
 });
 J.addEventListener('click', e => { if (e.isTrusted && e.timeStamp - puxou < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
 
@@ -462,7 +508,7 @@ function iniciar(ext) {
   try { R = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' }); } catch { $('aviso').textContent = 'Este navegador está sem WebGL, necessário para o jogo em 3D.'; return; }
   Graficos.iniciar(R); aplicarNivel(nivelInicial()); cam = new THREE.PerspectiveCamera(60, 1, .3, 3200);
   tela.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.graf === 'auto') S.passo = { n: 0, c: .8 }; else S.graf = Math.max(0, S.graf - 1); guardar(); pausado = true; $('aviso').textContent = 'Reabrindo com gráficos mais leves…'; setTimeout(() => location.reload(), 900); });
-  montarGaragem(); porCarro(); reporMissoes(); desenharGaragem(); orientar(); addEventListener('resize', orientar); for (const e of ['resize', 'orientationchange', 'pageshow', 'focus']) addEventListener(e, conferirTela); document.addEventListener('visibilitychange', conferirTela); $('aviso').textContent = ''; requestAnimationFrame(quadro);
+  montarGaragem(); porCarro(); porPiloto(); reporMissoes(); desenharGaragem(); orientar(); addEventListener('resize', orientar); for (const e of ['resize', 'orientationchange', 'pageshow', 'focus']) addEventListener(e, conferirTela); document.addEventListener('visibilitychange', conferirTela); $('aviso').textContent = ''; requestAnimationFrame(quadro);
   J.addEventListener('focusout', () => setTimeout(orientar, 300)); Conta.carregar().then(() => { if (Conta.ativo) { atualizarDono(); voltaDaCompra(); } });
 }
 // Botão Voltar do Android: fecha janela, pausa a corrida ou volta uma tela. Devolve false quando não há para onde voltar.

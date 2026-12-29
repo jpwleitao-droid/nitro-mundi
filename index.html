@@ -23,6 +23,7 @@
 
 <nav id="menu" class="menu" aria-label="Menu principal">
   <button type="button" id="m-garagem" data-ir="garagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-3l2.2-.8L7.4 8h7.8l3.3 4 2.5.9V16h-2M9.5 16h5M3 16h1.5"/><circle cx="7" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/></svg>Garagem</button>
+  <button type="button" id="m-piloto" data-ir="piloto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 13.500a7.500 7.500 0 0 1 15 0v3.500a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2zM19.500 11h-8a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h8"/></svg>Piloto</button>
   <button type="button" id="loja" data-ir="vitrine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l1 11.5h-15zM9 11V7a3 3 0 0 1 6 0v4"/></svg>Loja</button>
   <button type="button" id="m-missoes" data-ir="metas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11.5l-2.5 4.200 2.5 4.300H6"/></svg>Missões<i id="selo" hidden></i></button>
   <button type="button" id="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8.5M18.5 7H20M4 17h1.5M11.5 17H20"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg>Ajustes</button>
@@ -40,6 +41,10 @@
   <div id="gaveta"><div id="abas" role="tablist"></div><div id="aba"></div></div>
 </section>
 
+<section id="piloto" class="menu" aria-label="Piloto">
+  <div id="armario"><div class="cab"><h1>Piloto</h1></div><div id="pabas" role="tablist" aria-label="Guarda-roupa"></div><div id="paba"></div></div>
+</section>
+
 <section id="pistas" class="menu" aria-label="Trilha de níveis">
   <div id="rolo"><div id="faixa"></div></div>
   <div class="cab"><button id="volta" class="voltar" type="button">‹ Garagem</button><div><h1 id="tituloP"></h1><span id="estrelas"></span></div></div>
@@ -48,7 +53,7 @@
 </section>
 
 <section id="vitrine" class="menu folha" aria-label="Loja">
-  <div class="cab"><h1>Loja</h1><div class="chave" id="filtro"><button type="button" id="f-comuns" data-f="comuns">Com moedas</button><button type="button" id="f-exclusivos" data-f="exclusivos">Exclusivos</button></div></div>
+  <div class="cab"><h1>Loja</h1><div class="chave" id="filtro"><button type="button" id="f-comuns" data-f="comuns">Com moedas</button><button type="button" id="f-exclusivos" data-f="exclusivos">Exclusivos</button><button type="button" id="f-piloto" data-f="piloto">Piloto</button></div></div>
   <p id="dica"></p>
   <div id="carros"></div>
 </section>
@@ -86,6 +91,7 @@
 <script src="js/carroceria.js"></script>
 <script src="js/modelos.js"></script>
 <script src="js/largada.js"></script>
+<script src="js/piloto.js"></script>
 <script src="js/arvores.js"></script>
 <script src="js/pistas.js"></script>
 <script src="js/mecanicas.js"></script>
